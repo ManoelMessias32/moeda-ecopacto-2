@@ -1,0 +1,1 @@
+Marcador: o build da Railway compila o full node Windows por cima deste arquivo antes de compilar o servidor, que embute o executavel de verdade no download. Sem o build, o download do node responde indisponivel em vez de entregar arquivo errado.

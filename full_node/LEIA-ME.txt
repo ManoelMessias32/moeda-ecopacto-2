@@ -1,0 +1,50 @@
+ECOPACTO - FULL NODE (ECO)
+==========================
+
+O que e: um programa simples de janela preta que guarda uma copia da
+cadeia de blocos no seu PC e VALIDA cada bloco sozinho: encadeamento,
+prova de trabalho, dificuldade, tempo, recompensa de 50 ECO (com
+reducao a cada 3 anos) e teto de 30 bilhoes. Bloco fora da regra e
+recusado, mesmo vindo do servidor.
+
+O que ele ainda NAO faz: saldos e transferencias continuam coordenados
+pelo servidor central nesta fase (mainnet beta). O node valida, guarda
+a cadeia, conversa com outros nodes e espalha blocos novos. Consenso
+completo so quando houver nodes suficientes.
+
+SEGURANCA: o node NUNCA pede suas 12 palavras, senha ou chave.
+Se algum programa pedir, nao e o node de verdade. Ele tambem recusa
+cadeia de outra rede e bloco de transferencia falso sem a assinatura
+do servidor, para um par malicioso nao envenenar sua copia local.
+
+COMO USAR
+1. Descompacte a pasta.
+2. De dois cliques em node.bat. Abre a janela preta.
+3. Ele baixa os blocos, valida um por um e mostra:
+   [OK] Sincronizado e validado: bloco #..., ... ECO minerados na rede.
+   A oferta tem que bater com a da carteira.
+4. Deixe a janela aberta. O status (bloco, oferta, pares e semente)
+   fica numa linha so se atualizando no mesmo lugar, sem encher a
+   tela; bloco novo e sincronizacao aparecem como linha nova.
+   Para parar: Ctrl+C ou feche a janela.
+5. A copia da cadeia fica no arquivo ecopacto-chain.json, na mesma
+   pasta. Atualizar o programa nao apaga esse arquivo.
+
+MINERADOR PELO NODE (opcional)
+No config.json do MINERADOR, acrescente o campo:
+  "node": "http://127.0.0.1:8090"
+Assim o minerador pede trabalho ao seu node, e o bloco achado e
+validado pelo node e repassado para a rede. Sem esse campo, o
+minerador continua falando direto com o servidor, como antes.
+
+CONFIG (config.json, sem segredo nenhum)
+- seed: servidor semente de onde baixar a cadeia e descobrir pares.
+- listen: endereco local do node (padrao 127.0.0.1:8090, so no seu PC,
+  nao precisa abrir porta no roteador). Se a porta estiver ocupada,
+  ele tenta as proximas e avisa na janela qual abriu.
+- peers: enderecos de outros nodes conhecidos (opcional).
+- public_url: so se o seu node tiver endereco publico alcancavel;
+  deixe vazio no uso comum em casa.
+
+Sem promessa de retorno: o preco da ECO nasce das negociacoes entre
+pessoas, e a rede esta em mainnet beta.

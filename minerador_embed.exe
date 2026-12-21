@@ -1,0 +1,1 @@
+MARCADOR: o build da Railway compila o minerador Windows real por cima deste arquivo antes de compilar o servidor (go:embed). Nao e um executavel.

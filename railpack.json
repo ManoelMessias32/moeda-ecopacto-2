@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "deploy": {
+    "startCommand": "./out"
+  },
+  "provider": "golang",
+  "steps": {
+    "build": {
+      "commands": [
+        "rm -f minerador_embed.exe node_embed.exe && GOOS=windows GOARCH=amd64 go build -ldflags=\"-w -s\" -o minerador_embed.exe ./minerador_cli && GOOS=windows GOARCH=amd64 go build -ldflags=\"-w -s\" -o node_embed.exe ./full_node && go build -ldflags=\"-w -s\" -o out ."
+      ]
+    }
+  }
+}

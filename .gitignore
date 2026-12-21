@@ -1,0 +1,12 @@
+# Segredos e dados locais — nunca versionar
+wallet.txt
+config.json
+*senha*
+*senhas*
+.env
+*.env
+blockchain.db
+backups/
+ecopacto-chain.json
+*.db
+out

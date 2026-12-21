@@ -1,0 +1,58 @@
+ECOPACTO - MINERADOR CLI (janela preta do CMD)
+================================================
+
+PASSO A PASSO PARA MINERAR
+1. Crie sua carteira na pagina da EcoPacto pelas 12 palavras
+   (quem ja tinha pelo Google entra uma vez para migrar).
+   Copie seu endereco, que comeca com ECO_, e guarde junto
+   das 12 palavras anotadas em papel.
+2. Descompacte esta pasta em qualquer lugar do PC.
+3. Abra o arquivo config.json com o Bloco de Notas e cole seu
+   endereco no campo "wallet", no lugar do texto de exemplo.
+   Salve o arquivo. (Se baixou o config.json ja preenchido da
+   pagina da carteira, e so colocar ele nesta pasta.)
+4. De dois cliques no arquivo minerador.bat.
+5. Abre a janela preta mostrando sua carteira, o bloco atual,
+   quantas moedas ja foram mineradas na rede, o saldo da sua
+   carteira e quanto voce minerou nesta sessao. Minerando, fica
+   UMA linha so se atualizando no mesmo lugar, com contador de
+   tempo, velocidade e tentativas, sem encher a tela. Na espera
+   entre blocos, a mesma linha mostra o contador regressivo.
+   Nao precisa abrir a carteira web para checar. Deixe a janela
+   aberta e o PC ligado minerando.
+6. Quando achar um bloco, aparece [SUCESSO], a recompensa
+   (50 ECO) cai direto na sua carteira e o saldo atualizado
+   aparece na janela.
+7. Para parar, aperte Ctrl+C ou feche a janela.
+
+REGRAS DA REDE
+- Bloco alvo a cada 10 minutos, recompensa de 50 ECO por bloco.
+- A recompensa cai pela metade a cada 3 anos (50, 25, 12,5...).
+- Teto maximo de 30 bilhoes de ECO. Sem reserva administrativa:
+  toda moeda nasce minerando, igual ao Bitcoin.
+- A dificuldade ajusta a cada bloco: com pouca gente fica mais
+  facil, com muita gente fica mais dificil.
+
+CUIDADOS
+- Nunca compartilhe suas 12 palavras com
+  ninguem. Quem tiver as 12 palavras tem sua carteira.
+- O endereco da carteira (ECO_...) nao e segredo, mas voce nao
+  precisa mostrar ele em video ou foto.
+- Mineracao nao promete retorno: o preco da ECO nasce das
+  negociacoes entre as pessoas.
+
+PROBLEMAS COMUNS
+- "nao achei o config.json": o arquivo precisa ficar na mesma
+  pasta do minerador.exe e do minerador.bat.
+- "Carteira ainda nao reconhecida": entre uma vez na carteira
+  web com Google e confira se o endereco foi colado certinho.
+- "Sem conexao com o servidor": confira sua internet; o
+  minerador tenta de novo sozinho.
+
+FULL NODE (opcional)
+Se voce roda o full node da EcoPacto no mesmo PC, acrescente no
+config.json do minerador o campo:
+  "node": "http://127.0.0.1:8090"
+Assim o minerador pede trabalho ao seu node, e o bloco achado e
+validado pelo node e repassado para a rede. Sem esse campo, o
+minerador continua falando direto com o servidor, como antes.
