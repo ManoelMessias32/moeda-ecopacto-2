@@ -26,8 +26,8 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
         body {
             background-color: var(--bg-dark);
-            background-image: linear-gradient(180deg, rgba(4, 6, 9, 0.72) 0%, rgba(4, 6, 9, 0.86) 100%),
-                              url('img/bg-main.png'), url('img/bg.png');
+            background-image: linear-gradient(180deg, rgba(4, 6, 9, 0.52) 0%, rgba(4, 6, 9, 0.78) 100%),
+                              url('fundo-ecopacto.svg');
             background-repeat: no-repeat;
             background-position: center center;
             background-size: cover;
@@ -45,7 +45,7 @@
         .sidebar {
             width: var(--sidebar-width);
             background: linear-gradient(180deg, rgba(7, 10, 16, 0.82) 0%, rgba(3, 5, 8, 0.95) 100%),
-                        url('img/trees.jpeg'), url('img/trees.jpg');
+                        url('arvore-ecopacto.svg');
             background-repeat: no-repeat;
             background-position: center bottom;
             background-size: cover;
@@ -60,7 +60,7 @@
         }
 
         .sidebar-brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 32px; padding: 0 8px; }
-        .logo-sprout {
+        .logo-sprout { object-position: center 62%;
             width: 56px;
             height: 56px;
             border-radius: 16px;
@@ -107,7 +107,7 @@
             right: -36px;
             width: 520px;
             height: 110px;
-            background-image: url('img/globe.jpeg'), url('img/globe.jpg');
+            background-image: url('globo-ecopacto.svg');
             background-repeat: no-repeat;
             background-position: right top;
             background-size: cover;
@@ -215,7 +215,7 @@
         .miner-banner-card {
             grid-column: 1 / -1;
             background: linear-gradient(90deg, rgba(7, 16, 11, 0.85) 0%, rgba(10, 23, 16, 0.95) 100%),
-                        url('img/sprout.jpeg'), url('img/sprout.jpg');
+                        url('broto-ecopacto.svg');
             background-repeat: no-repeat;
             background-position: center right;
             background-size: cover;
@@ -242,7 +242,7 @@
             box-shadow: 0 0 20px rgba(34, 197, 94, 0.35);
             flex-shrink: 0;
         }
-        .miner-plant-img { width: 100%; height: 100%; object-fit: cover; }
+        .miner-plant-img { width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
         .miner-text h3 { font-size: 1rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
         .miner-text p { font-size: 0.75rem; color: var(--text-sub); margin-top: 3px; }
 
@@ -396,7 +396,7 @@
         <aside class="sidebar">
             <div>
                 <div class="sidebar-brand">
-                    <img src="img/sprout.jpeg" alt="EcoPacto Broto" class="logo-sprout">
+                    <img src="broto-ecopacto.svg" alt="EcoPacto Broto" class="logo-sprout">
                     <div class="brand-title">ECOPACTO</div>
                     <div class="brand-sub">ECO</div>
                 </div>
@@ -556,7 +556,7 @@
                     <div class="miner-banner-card">
                         <div class="miner-info">
                             <div class="miner-plant-img-wrapper">
-                                <img src="img/sprout.jpeg" alt="Broto Ecopacto" class="miner-plant-img">
+                                <img src="broto-ecopacto.svg" alt="Broto Ecopacto" class="miner-plant-img">
                             </div>
                             <div class="miner-text">
                                 <h3>MINERADOR ECOPACTO</h3>
