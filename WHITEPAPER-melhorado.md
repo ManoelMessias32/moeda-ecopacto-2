@@ -32,9 +32,10 @@ não característica atual.
 - Nome: EcoPacto — símbolo: **ECO**
 - Uso atual: transferências entre carteiras da rede, recompensa de mineração
   e taxa de transação.
-- Não há preço oficial nem garantia de compra ou venda. O preço exibido na
-  carteira nasce das negociações P2P entre pessoas (seção 6). Qualquer
-  negociação é por conta e risco de quem negocia.
+- Não há preço oficial nem garantia de compra ou venda. O desenho do preço
+  consensual P2P (seção 6) está pausado e escondido da tela nesta fase;
+  nenhum preço é exibido. Qualquer negociação é por conta e risco de quem
+  negocia.
 
 ## 3. Oferta (tokenomics) — como o código funciona hoje
 
@@ -102,33 +103,41 @@ A recompensa cai pela metade a cada **3 anos**, contados do bloco inicial:
 > Saldos antigos em ECO inteiro foram convertidos sem perda (10 virou
 > 10,00000 ECO) e o minerador antigo continua minerando e recebendo.
 
-## 6. Preço consensual P2P (como o valor nasce)
+## 6. Preço consensual P2P (como o valor nasce) — pausado nesta fase
 
-A ECO **não tem preço oficial nem preço inventado** pelo projeto. O valor é
-formado pelas negociações entre pessoas: ao enviar ECO, quem negocia pode
+A ECO **não tem preço oficial nem preço inventado** pelo projeto. O desenho
+é o valor ser formado pelas negociações entre pessoas: quem negocia poderia
 registrar o valor combinado em USD — por exemplo, 10 ECO por 1 USD, ou
 3 ECO por 1 USD. Transferência simples, sem valor combinado, não afeta o
 preço.
 
+> **Estado atual:** nesta fase o preço P2P está **pausado e escondido da
+> tela**. A carteira mostra só o envio simples, sem card de mercado, e
+> nenhum preço é exibido ou formado enquanto estiver pausado. O mecanismo
+> (registro de negociações, mediana e travas) continua guardado no
+> servidor, dormente, e pode voltar se a comunidade quiser, sem refazer
+> o desenho. Isso não muda saldo, emissão nem mineração, e não é promessa
+> de retorno.
+
 Como o servidor calcula e protege esse preço:
 
-- **Mediana das últimas negociações:** o preço de mercado exibido é a
+- **Mediana das últimas negociações:** o preço de mercado (quando religar) é a
   mediana do preço por ECO das últimas 50 negociações P2P registradas.
   Usar a mediana (e não a média) faz uma negociação isolada fora da curva
   pesar pouco no resultado.
 - **Primeiras negociações livres:** enquanto não houver pelo menos
   3 negociações registradas, não existe preço de referência e nenhum valor
-  é inventado — a tela mostra o preço em formação. É o consenso inicial
+  é inventado. É o consenso inicial
   que cria a primeira referência.
 - **Travas de 3x no servidor:** depois que a referência se forma (3 ou mais
   negociações), o servidor rejeita novas negociações P2P com preço por ECO
   acima de 3x ou abaixo de 1/3 da referência. A trava vale no servidor,
   para qualquer cliente — não é só um aviso na tela.
-- **Transparência:** a carteira mostra preço, variação de 24h (quando há
-  base de comparação), volume negociado em 24h, valor de mercado estimado
-  (preço × oferta circulante) e as últimas negociações que formaram o
-  preço. Sem nenhuma negociação, o preço exibido é nenhum — a tela diz
-  "ainda sem negociações" em vez de fingir um valor.
+- **Transparência (quando religar):** a carteira voltaria a mostrar preço,
+  variação de 24h (quando há base de comparação), volume negociado em 24h,
+  valor de mercado estimado (preço × oferta circulante) e as últimas
+  negociações que formaram o preço. Enquanto estiver pausado, nada disso
+  aparece na tela.
 
 Limites honestos deste mecanismo:
 

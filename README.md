@@ -6,6 +6,13 @@ Detalhes e regras: [WHITEPAPER-melhorado.md](WHITEPAPER-melhorado.md).
 
 Carteira pública: https://moeda-ecopacto.vercel.app · Servidor da rede: https://ecopacto-api-production.up.railway.app
 
+> **Preço P2P pausado nesta fase:** a carteira mostra só o envio simples,
+> sem card de preço de mercado. O desenho do preço consensual (nascer das
+> negociações entre pessoas, sem valor inventado e sem promessa de retorno)
+> continua guardado no servidor e pode voltar se a comunidade quiser.
+> Status: mainnet beta, saldos/transferências coordenados pelo servidor
+> central nesta fase (full node valida a cadeia). Detalhes no whitepaper.
+
 ## Valores decimais (5 casas)
 
 - **1 ECO = 100.000 unidades mínimas.** Dá para enviar valores quebrados,

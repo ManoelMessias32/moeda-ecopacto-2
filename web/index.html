@@ -184,8 +184,6 @@
 
         .card-divider { height: 1px; background: rgba(255, 255, 255, 0.06); margin: 16px 0; }
 
-        .usd-subtitle { font-size: 0.68rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 4px; text-align: center; }
-        .usd-value { font-size: 1.5rem; font-weight: 800; color: #fff; text-align: center; margin-bottom: 20px; }
 
         .card-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: auto; }
         .action-btn {
@@ -206,36 +204,12 @@
         .action-btn:hover { background: linear-gradient(180deg, #123321 0%, #0a1f13 100%); border-color: var(--accent-green); transform: translateY(-1px); }
         .action-btn svg { width: 18px; height: 18px; fill: var(--accent-green); }
 
-        /* CARD PREÇO DE MERCADO */
-        .market-coin-info { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-        .coin-identity { display: flex; align-items: center; gap: 12px; }
-        .coin-icon-wrapper { width: 44px; height: 44px; border-radius: 50%; background: #0c1c14; border: 1.5px solid var(--accent-green); display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 0 14px rgba(34, 197, 94, 0.3); flex-shrink: 0; }
-        .coin-sprout-img { width: 100%; height: 100%; object-fit: cover; }
-        .coin-watermark-img { width: 32px; height: 32px; border-radius: 10px; object-fit: cover; opacity: 0.35; border: 1px solid rgba(34, 197, 94, 0.35); }
-        .coin-name-block { display: flex; flex-direction: column; }
-        .coin-name-block .title { font-size: 0.95rem; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
-        .coin-name-block .symbol { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
-
-        .market-price-display { font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
-        .market-price-display span { font-size: 1.1rem; color: var(--text-muted); font-weight: 600; }
-        .market-change { font-size: 0.78rem; font-weight: 700; color: var(--accent-green); margin-bottom: 12px; display: flex; align-items: center; gap: 4px; }
-        .p2p-recent { margin-top: 12px; font-size: 0.72rem; color: var(--text-muted); }
-        .p2p-recent h4 { font-size: 0.72rem; color: #fff; margin-bottom: 6px; }
-        .p2p-recent-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,0.04); }
-        .market-note { font-size: 0.65rem; color: var(--text-muted); margin-bottom: 16px; display: flex; align-items: center; gap: 4px; }
-
+        /* GRADE DE ESTATÍSTICAS (aba Rede) */
         .market-stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.03); }
         .stat-item { display: flex; flex-direction: column; }
         .stat-item .label { font-size: 0.62rem; color: var(--text-muted); font-weight: 700; }
         .stat-item .val { font-size: 0.78rem; font-weight: 800; color: #e2e8f0; margin-top: 2px; }
 
-        /* GRÁFICO PREVIEW & FILTROS */
-        .chart-preview-container { margin-top: auto; }
-        .chart-svg { width: 100%; height: 40px; stroke: var(--accent-green); stroke-width: 2; fill: none; margin-bottom: 10px; }
-        .time-filters { display: flex; gap: 6px; justify-content: space-between; }
-        .time-filter-btn { flex: 1; background: none; border: 1px solid transparent; color: var(--text-muted); font-size: 0.68rem; font-weight: 700; padding: 4px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
-        .time-filter-btn:hover { color: #fff; }
-        .time-filter-btn.active { background: #0c1c14; border-color: rgba(34, 197, 94, 0.3); color: var(--accent-green); }
 
         /* CARD BANNER MINERADOR */
         .miner-banner-card {
@@ -549,7 +523,7 @@
                 <div class="dashboard-grid">
 
                     <!-- CARD 1: SALDO -->
-                    <div class="card">
+                    <div class="card" style="grid-column: 1 / -1;">
                         <div class="card-header">
                             <div class="card-title">
                                 <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
@@ -566,11 +540,6 @@
                             <span class="balance-pending-badge" id="disp-pending-badge">Pendente (00:00): 0 ECO</span>
                         </div>
 
-                        <div class="card-divider"></div>
-
-                        <div class="usd-subtitle">Valor total em USD</div>
-                        <div class="usd-value" id="disp-usd-val">0.00</div>
-
                         <div class="card-actions-row">
                             <button class="action-btn" onclick="openReceiveModal()">
                                 <svg viewBox="0 0 24 24"><path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z"/></svg>
@@ -583,69 +552,7 @@
                         </div>
                     </div>
 
-                    <!-- CARD 2: PREÇO DE MERCADO -->
-                    <div class="card">
-                        <div class="card-header">
-                            <div class="card-title">
-                                <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
-                                PREÇO DE MERCADO
-                            </div>
-                        </div>
-
-                        <div class="market-coin-info">
-                            <div class="coin-identity">
-                                <div class="coin-icon-wrapper">
-                                    <img src="img/sprout.jpeg" alt="Broto ECO" class="coin-sprout-img">
-                                </div>
-                                <div class="coin-name-block">
-                                    <span class="title">ECOPACTO</span>
-                                    <span class="symbol">ECO</span>
-                                </div>
-                            </div>
-                            <img src="img/sprout.jpeg" alt="" class="coin-watermark-img">
-                        </div>
-
-                        <div class="market-price-display" id="market-price">— <span>USD</span></div>
-                        <div class="market-change" id="market-change">— <span>Variação 24h</span></div>
-
-                        <div class="market-note" id="market-note">Preço formado por negociações P2P ⓘ</div>
-
-                            <div class="market-stats-grid">
-                        <div class="stat-item">
-                            <span class="label">Supply Máximo</span>
-                            <span class="val" id="disp-max-supply">30.000.000.000 ECO</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="label">Supply Circulante</span>
-                            <span class="val" id="disp-circ-supply" style="color:var(--accent-green);">0 ECO</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="label">Volume 24h</span>
-                            <span class="val" id="disp-volume-24h">0.00 USD</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="label">Market Cap</span>
-                            <span class="val" id="disp-market-cap">-</span>
-                        </div>
-                    </div>
-
-                        <div class="p2p-recent" id="p2p-recent-trades"></div>
-
-                        <div class="chart-preview-container">
-                            <svg class="chart-svg" viewBox="0 0 300 40">
-                                <path d="M 0 35 Q 50 32, 100 28 T 200 15 T 300 8" />
-                            </svg>
-                            <div class="time-filters">
-                                <button class="time-filter-btn active">24h</button>
-                                <button class="time-filter-btn">7d</button>
-                                <button class="time-filter-btn">30d</button>
-                                <button class="time-filter-btn">1y</button>
-                                <button class="time-filter-btn">All</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- CARD 3: BANNER MINERADOR ECOPACTO -->
+                    <!-- CARD 2: BANNER MINERADOR ECOPACTO -->
                     <div class="miner-banner-card">
                         <div class="miner-info">
                             <div class="miner-plant-img-wrapper">
@@ -666,7 +573,7 @@
                         </button>
                     </div>
 
-                    <!-- CARD 4: STATUS DA REDE -->
+                    <!-- CARD 3: STATUS DA REDE -->
                     <div class="network-status-card">
                         <div class="card-title">
                             <svg viewBox="0 0 24 24"><path d="M12 3C6.48 3 2 7.48 2 13c0 3.31 1.61 6.24 4.1 8.07l1.42-1.42C5.63 18.27 4.5 15.77 4.5 13c0-4.14 3.36-7.5 7.5-7.5s7.5 3.36 7.5 7.5c0 2.77-1.13 5.27-3.02 6.65l1.42 1.42C20.39 19.24 22 16.31 22 13c0-5.52-4.48-10-10-10zm0 4c-3.31 0-6 2.69-6 6 0 1.99.97 3.75 2.47 4.85l1.42-1.42C9.07 15.72 8.5 14.43 8.5 13c0-1.93 1.57-3.5 3.5-3.5s3.5 1.57 3.5 3.5c0 1.43-.57 2.72-1.39 3.43l1.42 1.42C17.03 16.75 18 14.99 18 13c0-3.31-2.69-6-6-6zm0 4c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
@@ -1041,14 +948,14 @@
                     </div>
 
                     <div class="wp-section">
-                        <h3>9. Formação de Preço P2P (preço consensual)</h3>
-                        <p>A EcoPacto <strong>não possui preço oficial nem preço inventado</strong>. O valor da ECO nasce das negociações entre pessoas: ao enviar ECO, quem negocia pode registrar o valor combinado em USD (por exemplo, 10 ECO por 1 USD, ou 3 ECO por 1 USD). Transferências simples, sem valor combinado, não afetam o preço.</p>
+                        <h3>9. Formação de Preço P2P (preço consensual) — pausado nesta fase</h3>
+                        <p>A EcoPacto <strong>não possui preço oficial nem preço inventado</strong>. O desenho é o valor nascer das negociações entre pessoas: quem negocia poderia registrar o valor combinado em USD (por exemplo, 10 ECO por 1 USD, ou 3 ECO por 1 USD). <strong>Nesta fase o preço P2P está pausado e escondido da tela</strong>: a carteira mostra só o envio simples, sem card de mercado, e pode voltar se a comunidade quiser. O mecanismo continua guardado no servidor, sem formar preço enquanto estiver pausado.</p>
                         <p style="margin-top: 8px;">Como o preço é calculado <strong>no servidor</strong>:</p>
                         <ul style="margin-left: 20px; margin-top: 6px; font-size: 0.85rem; color: #cbd5e1;">
                             <li><strong>Mediana das últimas negociações:</strong> o preço de mercado é a mediana do preço por ECO das últimas 50 negociações P2P registradas — assim, uma negociação isolada fora da curva pesa pouco.</li>
                             <li><strong>Primeiras negociações livres:</strong> enquanto não houver pelo menos 3 negociações, não existe referência e nenhum valor é inventado; o preço vai se formando pelo consenso.</li>
                             <li><strong>Travas de 3x no servidor:</strong> depois que a referência se forma, o servidor rejeita negociações com preço por ECO acima de 3x ou abaixo de 1/3 da referência, para dificultar manipulação artificial (pump-and-dump).</li>
-                            <li><strong>Transparência:</strong> a carteira mostra preço, volume de 24h, valor de mercado estimado e as últimas negociações que formaram o preço.</li>
+                            <li><strong>Transparência (quando religar):</strong> a carteira voltaria a mostrar preço, volume de 24h, valor de mercado estimado e as últimas negociações que formaram o preço. Enquanto estiver pausado, nada disso aparece e nenhum preço é exibido.</li>
                         </ul>
                         <p style="margin-top: 8px;">Atenção: o valor de cada negociação é declarado por quem envia e não é conferido fora da rede; as travas e a mediana reduzem manipulação, mas não eliminam. Preço passado não é promessa de preço futuro nem de retorno.</p>
                     </div>
@@ -1078,7 +985,7 @@
 
                     <div class="wp-section" style="border-bottom:none; margin-bottom:0; padding-bottom:0;">
                         <h3>13. Transparência &amp; 14. Conclusão</h3>
-                        <p>Todos os participantes podem acompanhar blocos, transações, supply circulante e estatísticas ao vivo na aba <strong>Explorador</strong>. Com supply limitado em 30 bilhões ECO, redução progressiva, mecanismo de queima de 2% e preço definido pelo mercado, a ECO constrói uma economia digital sólida para o longo prazo.</p>
+                        <p>Todos os participantes podem acompanhar blocos, transações, supply circulante e estatísticas ao vivo na aba <strong>Explorador</strong>. Com supply limitado em 30 bilhões ECO, redução progressiva, mecanismo de queima de 2% e o desenho de preço consensual pausado nesta fase, a ECO constrói uma economia digital sólida para o longo prazo.</p>
                     </div>
                 </div>
             </section>
@@ -1113,24 +1020,10 @@
     <!-- MODAL ENVIAR -->
     <div id="modal-send" class="modal">
         <div class="modal-content">
-            <h3>📤 Enviar ECO / Negociação P2P</h3>
+            <h3>📤 Enviar ECO</h3>
             <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:10px;">Taxa da rede: 2% (queima)</p>
             <input type="text" class="modal-input" id="send-to-input" aria-label="Endereço de Destino" placeholder="Endereço de Destino (ECO_...)">
             <input type="text" inputmode="decimal" class="modal-input" id="send-amount-input" aria-label="Quantidade de ECO" placeholder="Quantidade de ECO (ex.: 1,89000)">
-
-            <div style="margin: 10px 0; text-align: left; font-size: 0.8rem; color: var(--text-sub);">
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 6px;">
-                    <input type="radio" name="p2p-type" id="p2p-type-simple" checked onchange="toggleP2PInput(false)"> Transferência Simples (Sem cotação P2P)
-                </label>
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-                    <input type="radio" name="p2p-type" id="p2p-type-trade" onchange="toggleP2PInput(true)"> Registrar Negociação P2P com Valor (USD)
-                </label>
-            </div>
-
-            <div id="p2p-usd-container" style="display: none; margin-bottom: 10px;">
-                <input type="number" step="0.01" class="modal-input" id="send-p2p-usd-input" aria-label="Valor total em USD" placeholder="Valor Total em USD (ex: 10.00)">
-                <small style="font-size: 0.65rem; color: var(--accent-green);">Proteção anti-manipulação: O preço por ECO não pode variar mais que 3x do mercado atual.</small>
-            </div>
 
             <div class="modal-btn-row">
                 <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-send')">Cancelar</button>
@@ -1901,19 +1794,6 @@
     });
 
 
-    // Preço por ECO pode ser bem pequeno (ex.: 10 ECO por 1 USD = $0,10;
-    // 100 ECO por 1 USD = $0,01): mostra casas suficientes sem fingir precisão.
-    function formatUSDPrice(v) {
-        const n = Number(v) || 0;
-        if (n <= 0) return '—';
-        const digits = n >= 1 ? 2 : (n >= 0.01 ? 4 : 6);
-        return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: digits });
-    }
-
-    function formatUSDTotal(v) {
-        const n = Number(v) || 0;
-        return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
 
 
     // ECO tem 5 casas decimais (1 ECO = 100000 unidades mínimas).
@@ -1964,68 +1844,6 @@
         el.innerHTML = html;
     }
 
-    function renderMarketStats(data) {
-        const price = Number(data.price_usd) || 0;
-        const trades = Number(data.p2p_trades_count) || 0;
-        const minTrades = Number(data.p2p_min_trades_reference) || 3;
-        const formed = !!data.p2p_reference_formed;
-
-        const priceEl = document.getElementById('market-price');
-        if (priceEl) {
-            setHTML(priceEl, price > 0
-                ? `${formatUSDPrice(price)} <span>USD</span>`
-                : '— <span>USD</span>');
-        }
-        const noteEl = document.getElementById('market-note');
-        if (noteEl) {
-            setText(noteEl, trades === 0
-                ? 'Ainda sem negociações P2P — o preço nasce da primeira negociação entre pessoas.'
-                : (!formed
-                    ? `Formando preço: ${trades} de ${minTrades} negociações P2P para formar a referência.`
-                    : 'Preço formado por negociações P2P (mediana das últimas negociações) ⓘ'));
-        }
-        const changeEl = document.getElementById('market-change');
-        if (changeEl) {
-            const ch = data.price_change_24h_percent;
-            if (ch === null || ch === undefined || isNaN(Number(ch))) {
-                setHTML(changeEl, '— <span>Variação 24h</span>');
-            } else {
-                const n = Number(ch);
-                setHTML(changeEl, `${n >= 0 ? '▲' : '▼'} ${Math.abs(n).toFixed(2)}% <span>Variação 24h</span>`);
-                changeEl.style.color = n >= 0 ? 'var(--accent-green)' : '#f87171';
-            }
-        }
-        const volEl = document.getElementById('disp-volume-24h');
-        if (volEl) setText(volEl, formatUSDTotal(data.volume_24h_usd) + ' USD');
-        const capEl = document.getElementById('disp-market-cap');
-        if (capEl) {
-            const cap = Number(data.market_cap_usd) || 0;
-            setText(capEl, price > 0 ? formatUSDTotal(cap) + ' USD' : '-');
-        }
-        // Valor do saldo em USD, só quando há preço formado pelas negociações.
-        const usdEl = document.getElementById('disp-usd-val');
-        if (usdEl && walletData) {
-            setText(usdEl, price > 0
-                ? formatUSDTotal((Number(walletData.balance) || 0) * price)
-                : '0.00');
-        }
-        const recentEl = document.getElementById('p2p-recent-trades');
-        if (recentEl) {
-            const recent = Array.isArray(data.recent_p2p_trades) ? data.recent_p2p_trades : [];
-            if (recent.length === 0) {
-                setHTML(recentEl, '');
-            } else {
-                const rows = recent.map(tr => {
-                    const when = tr.timestamp
-                        ? new Date(Number(tr.timestamp) * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-                        : '';
-                    return `<div class="p2p-recent-row"><span>${formatECO(tr.amount_eco)} ECO por $${formatUSDTotal(tr.total_usd)}</span><span>$${formatUSDPrice(tr.price_per_eco)}/ECO · ${when}</span></div>`;
-                }).join('');
-                setHTML(recentEl, `<h4>Últimas negociações P2P</h4>${rows}`);
-            }
-        }
-    }
-
     function fetchNetworkStats() {
         fetch(`${API_URL}/network`)
             .then(r => {
@@ -2058,11 +1876,6 @@
         const activeWallets = data.active_wallets || 0;
 
         // Aba Carteira
-        const maxEl = document.getElementById('disp-max-supply');
-        if (maxEl) setText(maxEl, Number(maxSup).toLocaleString('pt-BR') + " ECO");
-        const circEl = document.getElementById('disp-circ-supply');
-        if (circEl) setText(circEl, formatECO(circ) + " ECO");
-
         const lastBlockEl = document.getElementById('wallet-last-block');
         if (lastBlockEl) setText(lastBlockEl, "# " + latestBlock.toLocaleString('pt-BR'));
 
@@ -2103,7 +1916,6 @@
         setText(document.getElementById('exp-difficulty'), diff.toLocaleString('pt-BR'));
         setText(document.getElementById('exp-hashrate'), formatHashrate(hs));
 
-        renderMarketStats(data);
     }
 
     function setupWalletUI(data) {
@@ -2328,45 +2140,16 @@
         alert("Endereço copiado!");
     }
 
-    function toggleP2PInput(show) {
-        const container = document.getElementById('p2p-usd-container');
-        if (container) {
-            container.style.display = show ? 'block' : 'none';
-        }
-    }
 
     async function submitSend() {
         const to = document.getElementById('send-to-input').value.trim();
         const amountUnits = parseECOToUnits(document.getElementById('send-amount-input').value);
         const amount = amountUnits !== null ? Number(amountUnits) / 100000 : 0;
-        const isTrade = document.getElementById('p2p-type-trade').checked;
-        const usdVal = isTrade ? parseFloat(document.getElementById('send-p2p-usd-input').value) : 0;
-
         if (!walletData) return alert("Faça login primeiro.");
         if (!walletData.session_token) return alert("Carteira travada. Desbloqueie com sua senha ou entre com suas 12 palavras.");
         if (!to) return alert("Preencha todos os campos.");
         if (amountUnits === null) return alert("Quantidade inválida. Use até 5 casas decimais, ex.: 1,89000.");
         if (to === walletData.address) return alert("Endereço de destino deve ser diferente do seu.");
-
-        let p2pPreview = '';
-        if (isTrade) {
-            if (isNaN(usdVal) || usdVal <= 0) return alert("Digite um valor em USD válido para a negociação P2P.");
-
-            // Prévia amigável apenas: quem decide é o servidor. Não existe
-            // preço de referência inventado aqui — sem negociações anteriores,
-            // as primeiras são livres e formam o preço.
-            const p2pPricePerEco = usdVal / amount;
-            p2pPreview = `\nPreço combinado: $${formatUSDPrice(p2pPricePerEco)} por ECO`;
-            const ref = latestNetworkStats && Number(latestNetworkStats.price_usd) > 0
-                ? Number(latestNetworkStats.price_usd) : 0;
-            if (ref > 0 && latestNetworkStats.p2p_reference_formed) {
-                p2pPreview += `\nPreço de referência das negociações P2P: $${formatUSDPrice(ref)} por ECO (o servidor aceita entre 1/3 e 3x esse valor).`;
-            } else if (ref > 0) {
-                p2pPreview += `\nPreço ainda em formação pelas primeiras negociações P2P.`;
-            } else {
-                p2pPreview += `\nAinda não há negociações P2P: a sua ajuda a formar o primeiro preço.`;
-            }
-        }
 
         // Taxa de 2% em unidades mínimas (floor), igual ao servidor.
         const feeUnits = (amountUnits * 2n) / 100n;
@@ -2377,9 +2160,7 @@
             return alert(`Saldo insuficiente. Necessário: ${formatECOUnits((amountUnits + feeUnits).toString())} ECO (inclui taxa de 2%: ${formatECOUnits(feeUnits.toString())} ECO).`);
         }
 
-        const confirmMsg = isTrade
-            ? `Confirmar Negociação P2P de ${formatECO(amount)} ECO por $${usdVal.toFixed(2)} USD?${p2pPreview}\nTaxa de queima (2%): ${formatECO(fee)} ECO`
-            : `Confirmar envio simples de ${formatECO(amount)} ECO?\nTaxa de queima (2%): ${formatECO(fee)} ECO`;
+        const confirmMsg = `Confirmar envio de ${formatECO(amount)} ECO?\nTaxa de queima (2%): ${formatECO(fee)} ECO`;
 
         if (!confirm(confirmMsg)) return;
 
@@ -2393,8 +2174,6 @@
                 from: walletData.address,
                 to,
                 amount: unitsToDecimalString(amountUnits),
-                is_p2p: isTrade,
-                p2p_usd: usdVal,
                 session_token: walletData.session_token
             })
         });
