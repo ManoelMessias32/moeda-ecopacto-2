@@ -149,6 +149,13 @@
 
         /* SEÇÕES SPA */
         .page-section { display: none; }
+        /* Tela fechada antes do login: só a entrada e o whitepaper.
+           Rede, explorador, saldo, minerador e status só depois de entrar. */
+        body.locked #nav-network,
+        body.locked #nav-explorer,
+        body.locked #section-network,
+        body.locked #section-explorer,
+        body.locked #section-wallet .dashboard-grid { display: none !important; }
         .page-section.active { display: block; }
 
         /* GRID DOS CARDS */
@@ -393,7 +400,7 @@
         }
     </style>
 </head>
-<body>
+<body class="locked">
 
     <div class="app-container">
 
@@ -1360,7 +1367,12 @@
         }
     }
 
+    function setLockedUI(locked) {
+        document.body.classList.toggle('locked', !!locked);
+    }
+
     function renderAuthPanel() {
+        setLockedUI(!walletData);
         if (walletData) {
             // Logado: painel só aparece para cadastrar nome e senha.
             if (document.getElementById('auth-enroll').style.display !== 'block') {
@@ -1412,6 +1424,7 @@
             const el = document.getElementById(id);
             if (el) el.classList.remove('active');
         });
+        setLockedUI(true);
         document.getElementById('user-logged-box').style.display = 'none';
         document.getElementById('user-login-box').style.display = 'block';
         setText(document.getElementById('disp-balance-main'), '0');
@@ -1762,6 +1775,7 @@
     }
 
     function fetchNetworkStats() {
+        if (!walletData) return;
         fetch(`${API_URL}/network`)
             .then(r => {
                 if (!r.ok) throw new Error('fallback');
@@ -1836,6 +1850,8 @@
     }
 
     function setupWalletUI(data) {
+        setLockedUI(false);
+        fetchNetworkStats();
         document.getElementById('user-login-box').style.display  = 'none';
         document.getElementById('user-logged-box').style.display = 'flex';
 
@@ -1891,6 +1907,8 @@
 
     // ---- NAVEGAÇÃO ENTRE ABAS ----
     function showSection(name) {
+        // Deslogado/travado: Rede e Explorador não abrem, volta para a entrada.
+        if (!walletData && (name === 'network' || name === 'explorer')) name = 'wallet';
         const sections = ['wallet', 'network', 'explorer', 'whitepaper'];
         sections.forEach(s => {
             const secEl = document.getElementById('section-' + s);
@@ -1909,6 +1927,7 @@
 
     // ---- EXPLORADOR ----
     async function loadExplorerData() {
+        if (!walletData) return;
         try {
             const res = await fetch(`${API_URL}/explorer/recent`);
             if (!res.ok) return;
