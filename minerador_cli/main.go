@@ -286,7 +286,7 @@ func main() {
 		}
 		if !w.WalletExists {
 			if !warnedWallet {
-				tela.evento("[%s] Carteira ainda nao reconhecida na rede. Entre uma vez na carteira web com Google e confira o endereco no config.json.", stamp())
+				tela.evento("[%s] Carteira ainda nao reconhecida na rede. Crie ou entre na carteira web pelas 12 palavras e confira o endereco no config.json.", stamp())
 				warnedWallet = true
 			}
 			for restante := int64(10); restante > 0; restante-- {
@@ -398,7 +398,7 @@ func main() {
 		case http.StatusConflict:
 			tela.evento("[%s] Bloco ja minerado na rede. Sincronizando o proximo...", stamp())
 		case http.StatusNotFound:
-			tela.evento("[%s] Carteira nao encontrada. Entre na carteira web com Google uma vez.", stamp())
+			tela.evento("[%s] Carteira nao encontrada. Crie ou entre na carteira web pelas 12 palavras uma vez.", stamp())
 			time.Sleep(10 * time.Second)
 		default:
 			tela.evento("[%s] Servidor recusou o bloco (%d). Tentando de novo...", stamp(), resp.StatusCode)

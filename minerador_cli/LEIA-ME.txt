@@ -3,7 +3,6 @@ ECOPACTO - MINERADOR CLI (janela preta do CMD)
 
 PASSO A PASSO PARA MINERAR
 1. Crie sua carteira na pagina da EcoPacto pelas 12 palavras
-   (quem ja tinha pelo Google entra uma vez para migrar).
    Copie seu endereco, que comeca com ECO_, e guarde junto
    das 12 palavras anotadas em papel.
 2. Descompacte esta pasta em qualquer lugar do PC.
@@ -44,8 +43,8 @@ CUIDADOS
 PROBLEMAS COMUNS
 - "nao achei o config.json": o arquivo precisa ficar na mesma
   pasta do minerador.exe e do minerador.bat.
-- "Carteira ainda nao reconhecida": entre uma vez na carteira
-  web com Google e confira se o endereco foi colado certinho.
+- "Carteira ainda nao reconhecida": crie ou entre uma vez na
+  carteira web pelas 12 palavras e confira o endereco colado.
 - "Sem conexao com o servidor": confira sua internet; o
   minerador tenta de novo sozinho.
 

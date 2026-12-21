@@ -30,7 +30,6 @@ import (
 const (
 	DB_FILE           = "blockchain.db"
 	ADMIN_WALLET_ADDR = "ECO_2b44246bf6a15b6361379bed"
-	GOOGLE_CLIENT_ID  = "161074446700-bdhlr0fn1v9k6b1ojilof968amnsot6o.apps.googleusercontent.com"
 	// Valores quebrados: 1 ECO = 100000 unidades mínimas (5 casas decimais,
 	// ex.: 1.89000 ECO). Internamente TODO valor monetário é inteiro em
 	// unidades mínimas (EcoAmount); float nunca guarda saldo. Na API e no
@@ -159,18 +158,20 @@ func (a *EcoAmount) UnmarshalJSON(data []byte) error {
 }
 
 type AppState struct {
-	SchemaVersion   int                `json:"schema_version"`
-	AmountDecimals  int                `json:"amount_decimals"`
-	Identity        NodeIdentity       `json:"identity"`
-	Blockchain      []Block            `json:"blockchain"`
-	Mempool         []Transaction      `json:"mempool"`
-	Wallets         map[string]*Wallet `json:"wallets"`
-	Emails          map[string]string  `json:"emails"`
-	Tokenomics      Tokenomics         `json:"tokenomics"`
-	Difficulty      uint64             `json:"difficulty"`
-	LastMinedAt     int64              `json:"last_mined_at"`
-	LastSolveSec    int64              `json:"last_solve_sec"`
-	DifficultyTrend string             `json:"difficulty_trend"`
+	SchemaVersion  int                `json:"schema_version"`
+	AmountDecimals int                `json:"amount_decimals"`
+	Identity       NodeIdentity       `json:"identity"`
+	Blockchain     []Block            `json:"blockchain"`
+	Mempool        []Transaction      `json:"mempool"`
+	Wallets        map[string]*Wallet `json:"wallets"`
+	// Emails: campo antigo do banco, mantido só para não apagar
+	// dado já gravado. Não é mais usado para entrar.
+	Emails          map[string]string `json:"emails"`
+	Tokenomics      Tokenomics        `json:"tokenomics"`
+	Difficulty      uint64            `json:"difficulty"`
+	LastMinedAt     int64             `json:"last_mined_at"`
+	LastSolveSec    int64             `json:"last_solve_sec"`
+	DifficultyTrend string            `json:"difficulty_trend"`
 	// Negociações P2P registradas (preço consensual). Campo novo:
 	// bancos antigos sem ele carregam normalmente (lista vazia).
 	P2PTrades []P2PTrade `json:"p2p_trades,omitempty"`
@@ -216,52 +217,12 @@ var (
 	// a chave antiga que estava aqui deve ser considerada exposta e trocada.
 	ADMIN_KEY_VAL         = getEnv("ADMIN_KEY", "")
 	ADMIN_WALLET_ADDR_VAL = getEnv("ADMIN_WALLET_ADDR", ADMIN_WALLET_ADDR)
-	GOOGLE_CLIENT_ID_VAL  = getEnv("GOOGLE_CLIENT_ID", GOOGLE_CLIENT_ID)
-	// E-mails master (dono da carteira admin): SOMENTE de variável de
-	// ambiente (MASTER_EMAILS, separados por vírgula, ou os nomes
-	// antigos MASTER_EMAIL_MAIN/MASTER_EMAIL_ALT). Sem variável,
-	// nenhum e-mail é master: quem já tem e-mail vinculado no banco
-	// continua entrando na mesma carteira pelo vínculo gravado, e o
-	// login pelas 12 palavras não depende disso.
-	MASTER_EMAILS_VAL = getEnv("MASTER_EMAILS", "")
 )
-
-// masterEmails lê os e-mails master do ambiente (nunca do código).
-func masterEmails() []string {
-	raw := MASTER_EMAILS_VAL
-	if raw == "" {
-		raw = getEnv("MASTER_EMAILS", "")
-	}
-	parts := []string{raw, getEnv("MASTER_EMAIL_MAIN", ""), getEnv("MASTER_EMAIL_ALT", "")}
-	seen := map[string]bool{}
-	out := []string{}
-	for _, part := range parts {
-		for _, e := range strings.Split(part, ",") {
-			e = strings.ToLower(strings.TrimSpace(e))
-			if e != "" && strings.Contains(e, "@") && !seen[e] {
-				seen[e] = true
-				out = append(out, e)
-			}
-		}
-	}
-	return out
-}
-
-func isMasterEmail(email string) bool {
-	email = strings.ToLower(strings.TrimSpace(email))
-	for _, e := range masterEmails() {
-		if e == email {
-			return true
-		}
-	}
-	return false
-}
 
 type Wallet struct {
 	Address      string    `json:"address"`
 	Balance      EcoAmount `json:"balance"`
 	Pending      EcoAmount `json:"pending"`
-	Email        string    `json:"-"`
 	Name         string    `json:"name"`
 	SessionToken string    `json:"-"`
 	TokenExpiry  int64     `json:"-"`
@@ -1072,190 +1033,19 @@ func sendHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
-var verifyGoogleCredentialFn = verifyGoogleCredential
-
-func verifyGoogleCredential(idToken string) (email string, name string, ok bool) {
-	if strings.TrimSpace(idToken) == "" {
-		return "", "", false
-	}
-	client := &http.Client{Timeout: 6 * time.Second}
-	resp, err := client.Get("https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(idToken))
-	if err != nil {
-		return "", "", false
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return "", "", false
-	}
-	var info struct {
-		Aud           string      `json:"aud"`
-		Email         string      `json:"email"`
-		EmailVerified interface{} `json:"email_verified"`
-		Name          string      `json:"name"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
-		return "", "", false
-	}
-
-	targetAud := GOOGLE_CLIENT_ID
-	if val := getEnv("GOOGLE_CLIENT_ID", ""); val != "" {
-		targetAud = val
-	}
-	if info.Aud != targetAud && info.Aud != GOOGLE_CLIENT_ID {
-		return "", "", false
-	}
-
-	verified := false
-	switch v := info.EmailVerified.(type) {
-	case bool:
-		verified = v
-	case string:
-		verified = strings.EqualFold(v, "true")
-	}
-
-	if !verified || strings.TrimSpace(info.Email) == "" {
-		return "", "", false
-	}
-
-	return strings.ToLower(strings.TrimSpace(info.Email)), strings.TrimSpace(info.Name), true
-}
-
+// loginHandler: o login pelo Google foi removido de vez (decisão de
+// Manoel em 2026-12-21). Esta rota antiga não cria sessão nem
+// carteira para ninguém, com ou sem credential/e-mail no corpo:
+// a entrada é só pelas 12 palavras (/auth/phrase-login) e, depois
+// delas, nome e senha locais deste aparelho. Conta existente entra
+// pelas palavras ou pelo login local já salvo, na mesma carteira.
 func loginHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-
-	var req struct {
-		Email      string `json:"email"`
-		Name       string `json:"name"`
-		Credential string `json:"credential"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "JSON inválido", http.StatusBadRequest)
-		return
-	}
-
-	email := strings.ToLower(strings.TrimSpace(req.Email))
-	name := strings.TrimSpace(req.Name)
-	// Login SOMENTE com Google verificado no servidor. Sem credential
-	// válido: 401 para qualquer e-mail, sem criar carteira nem sessão.
-	// Não existe atalho por e-mail nem por chave admin no corpo.
-	if strings.TrimSpace(req.Credential) == "" {
-		http.Error(w, "Entre com sua conta Google para acessar a carteira.", http.StatusUnauthorized)
-		return
-	}
-	gEmail, gName, ok := verifyGoogleCredentialFn(req.Credential)
-	if !ok {
-		http.Error(w, "Token Google inválido ou expirado", http.StatusUnauthorized)
-		return
-	}
-	email = gEmail
-	if gName != "" {
-		name = gName
-	}
-
-	if email == "" || !strings.Contains(email, "@") {
-		http.Error(w, "E-mail inválido", http.StatusBadRequest)
-		return
-	}
-
-	isMaster := isMasterEmail(email)
-
-	stateMu.Lock()
-	defer stateMu.Unlock()
-
-	if isMaster {
-		state.Emails[email] = ADMIN_WALLET_ADDR
-		adminW := state.Wallets[ADMIN_WALLET_ADDR]
-		if adminW == nil {
-			adminW = &Wallet{
-				Address: ADMIN_WALLET_ADDR,
-				Balance: 0, // sem reserva: saldo só do que minerar
-				Email:   email,
-				Name:    "Carteira EcoPacto",
-			}
-			state.Wallets[ADMIN_WALLET_ADDR] = adminW
-		}
-		tok, exp := generateSessionToken()
-		adminW.SessionToken = tok
-		adminW.TokenExpiry = exp
-		syncTokenomicsTotalsLocked()
-		saveState()
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"address":       adminW.Address,
-			"balance":       adminW.Balance,
-			"balance_units": strconv.FormatUint(adminW.Balance.Units(), 10),
-			"pending":       adminW.Pending,
-			"decimals":      ECO_DECIMALS,
-			"name":          adminW.Name,
-			"photo":         adminW.Photo,
-			"has_recovery":  adminW.RecoveryHash != "",
-			"email":         email,
-			"session_token": adminW.SessionToken,
-			"token_expiry":  adminW.TokenExpiry,
-		})
-		return
-	}
-
-	if addr, exists := state.Emails[email]; exists {
-		if wallet, ok := state.Wallets[addr]; ok && wallet != nil {
-			tok, exp := generateSessionToken()
-			wallet.SessionToken = tok
-			wallet.TokenExpiry = exp
-			saveState()
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"address":       wallet.Address,
-				"balance":       wallet.Balance,
-				"balance_units": strconv.FormatUint(wallet.Balance.Units(), 10),
-				"pending":       wallet.Pending,
-				"decimals":      ECO_DECIMALS,
-				"name":          wallet.Name,
-				"photo":         wallet.Photo,
-				"has_recovery":  wallet.RecoveryHash != "",
-				"email":         email,
-				"session_token": wallet.SessionToken,
-				"token_expiry":  wallet.TokenExpiry,
-			})
-			return
-		}
-	}
-
-	hash := sha256.Sum256([]byte(email + time.Now().String()))
-	address := "ECO_" + hex.EncodeToString(hash[:])[:24]
-	if name == "" {
-		name = "Usuário ECO"
-	}
-	sessTok, sessExp := generateSessionToken()
-	newWallet := &Wallet{
-		Address:      address,
-		Balance:      0,
-		Email:        email,
-		Name:         name,
-		SessionToken: sessTok,
-		TokenExpiry:  sessExp,
-	}
-	state.Wallets[address] = newWallet
-	state.Emails[email] = address
-	saveState()
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"address":       newWallet.Address,
-		"balance":       newWallet.Balance,
-		"pending":       newWallet.Pending,
-		"name":          newWallet.Name,
-		"photo":         newWallet.Photo,
-		"has_recovery":  false,
-		"is_new_wallet": true,
-		"email":         email,
-		"session_token": sessTok,
-		"token_expiry":  sessExp,
-	})
+	http.Error(w, "Entre com suas 12 palavras. Depois delas, use nome e senha deste aparelho.", http.StatusUnauthorized)
 }
 
 // ---- PERSISTÊNCIA (moedas não somem em atualização) ----
@@ -1431,13 +1221,6 @@ func enforceTokenomicsCap() {
 		}
 	}
 
-	for _, e := range masterEmails() {
-		if state.Emails[e] != ADMIN_WALLET_ADDR {
-			state.Emails[e] = ADMIN_WALLET_ADDR
-			changed = true
-		}
-	}
-
 	if state.Difficulty < MIN_DIFFICULTY {
 		state.Difficulty = BASE_DIFFICULTY
 		changed = true
@@ -1531,9 +1314,6 @@ func initSystem() {
 		Address: ADMIN_WALLET_ADDR,
 		Balance: 0, // sem reserva administrativa: nasce zerado, igual a todos
 		Name:    "Carteira EcoPacto",
-	}
-	for _, e := range masterEmails() {
-		state.Emails[e] = ADMIN_WALLET_ADDR
 	}
 
 	syncTokenomicsTotalsLocked()
@@ -1652,7 +1432,7 @@ func processMinedBlockLocked(addr string, index int, prevHash string, timestamp 
 // da sessão. Chave de recuperação: 12 palavras sorteadas com
 // aleatoriedade criptográfica, mostradas UMA vez; o servidor guarda
 // somente salt + hash iterado. Quem tiver as 12 palavras recupera a
-// carteira e vincula um e-mail Google novo; saldo e endereço não mudam.
+// mesma carteira e recadastra nome e senha; saldo e endereço não mudam.
 
 var recoveryWords = strings.Fields("sol lua mar rio ceu terra fogo vento chuva neve pedra flor folha arvore fruto semente raiz tronco galho jardim campo monte vale praia ilha lago fonte ponte estrada cidade aldeia casa porta janela telhado parede quarto sala cozinha banheiro escada varanda quintal rua praca mercado loja escola livro papel caneta lapis carta mapa foto quadro relogio chave cadeado caixa bolsa mochila roupa sapato chapeu oculos guarda cachorro gato cavalo vaca porco galinha pato peixe passaro abelha borboleta formiga aranha sapo cobra lobo raposa urso leao tigre elefante girafa macaco coelho rato tartaruga baleia tubarao golfinho coruja aguia pomba cisne maca banana laranja limao uva morango manga abacaxi pera melancia mamao coco abacate cenoura batata tomate cebola alho feijao arroz milho trigo cafe leite queijo pao bolo mel sal acucar fruta verdura azul verde vermelho amarelo branco preto rosa roxo cinza marrom dourado prateado claro escuro grande pequeno alto baixo longo curto novo velho forte fraco leve pesado rapido lento quente frio doce amargo amor paz alegria sonho vida tempo dia noite manha tarde ano mes semana hora minuto segundo hoje amanha ontem sempre nunca aqui ali perto longe dentro fora cima frente tras lado meio correr andar pular nadar voar cantar dancar rir chorar falar ouvir olhar pensar sonhar acordar dormir comer beber trabalhar estudar brincar ajudar cuidar plantar colher construir abrir fechar chegar partir ficar voltar amigo familia mae pai filho filha irmao irma avo neto crianca homem mulher pessoa gente vizinho professor aluno medico artista fazendeiro pescador marinheiro piloto rei rainha principe ouro prata cobre ferro madeira vidro pano couro cristal diamante perola coral ambar jade rubi safira esmeralda topazio quartzo granito marmore argila areia barro norte sul leste oeste centro borda canto linha circulo estrela planeta cometa eclipse aurora arco iris nuvem trovao relampago neblina geada orvalho mare onda corrente cachoeira")
 
@@ -1678,11 +1458,7 @@ type pendingRegistration struct {
 var (
 	pendingRegistrations = make(map[string]*pendingRegistration)
 	pendingRecoveryKeys  = make(map[string]*pendingRecoveryKey)
-	recoveryTokens       = make(map[string]struct {
-		Address string
-		Expiry  int64
-	})
-	recoveryAttempts = make(map[string]struct {
+	recoveryAttempts     = make(map[string]struct {
 		Count       int
 		LockedUntil int64
 	})
@@ -1736,7 +1512,7 @@ func generateRecoveryWords() ([]string, error) {
 }
 
 // authWalletLocked valida a credencial do dono: sessão curta do
-// login (Google ou 12 palavras) OU token de aparelho do login local
+// login (12 palavras) OU token de aparelho do login local
 // (comparando o hash). Chamar com stateMu travado.
 func authWalletLocked(address, token string) *Wallet {
 	w := state.Wallets[strings.TrimSpace(address)]
@@ -1779,14 +1555,14 @@ func pruneDeviceTokensLocked(w *Wallet) {
 // issueSessionLocked cria a sessão curta (24h) de uma carteira já
 // autenticada e monta a resposta padrão de login. Chamar com
 // stateMu travado. Saldo, endereço e histórico não são tocados.
-func issueSessionLocked(wallet *Wallet, email string) map[string]interface{} {
+func issueSessionLocked(wallet *Wallet) map[string]interface{} {
 	tok, exp := generateSessionToken()
 	wallet.SessionToken = tok
 	wallet.TokenExpiry = exp
-	return walletSessionResponse(wallet, email, tok, exp)
+	return walletSessionResponse(wallet, tok, exp)
 }
 
-func walletSessionResponse(wallet *Wallet, email, token string, expiry int64) map[string]interface{} {
+func walletSessionResponse(wallet *Wallet, token string, expiry int64) map[string]interface{} {
 	return map[string]interface{}{
 		"address":       wallet.Address,
 		"balance":       wallet.Balance,
@@ -1796,7 +1572,6 @@ func walletSessionResponse(wallet *Wallet, email, token string, expiry int64) ma
 		"name":          wallet.Name,
 		"photo":         wallet.Photo,
 		"has_recovery":  wallet.RecoveryHash != "",
-		"email":         email,
 		"session_token": token,
 		"token_expiry":  expiry,
 	}
@@ -1948,7 +1723,7 @@ func verifyPhraseOnly(words []string, ip string) (string, bool) {
 const phraseGenericError = "As 12 palavras não conferem. Confira sua anotação e tente de novo."
 
 // phraseLoginHandler: login principal pelas 12 palavras. Quem já tem
-// carteira (inclusive quem entrou antes pelo Google e criou as
+// carteira (inclusive quem criou as
 // palavras) cai na MESMA conta: mesmo endereço, saldo e histórico.
 // Nome e senha local só são cadastrados depois, na tela, com a
 // sessão que este login entrega.
@@ -1996,7 +1771,7 @@ func phraseLoginHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, phraseGenericError, http.StatusUnauthorized)
 		return
 	}
-	resp := issueSessionLocked(wallet, wallet.Email)
+	resp := issueSessionLocked(wallet)
 	saveState()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(resp)
@@ -2149,7 +1924,7 @@ func registerConfirmHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	state.Wallets[wallet.Address] = wallet
 	delete(pendingRegistrations, strings.TrimSpace(req.PendingID))
-	resp := issueSessionLocked(wallet, "")
+	resp := issueSessionLocked(wallet)
 	resp["is_new_wallet"] = true
 	saveState()
 	w.Header().Set("Content-Type", "application/json")
@@ -2158,7 +1933,7 @@ func registerConfirmHandler(w http.ResponseWriter, r *http.Request) {
 
 // deviceTokenCreateHandler cadastra o login local deste aparelho:
 // exige sessão válida (que só existe depois das 12 palavras ou da
-// migração pelo Google) e entrega um token de aparelho revogável e
+// palavras) e entrega um token de aparelho revogável e
 // expirável (30 dias). Cadastrar de novo REVOGA os tokens de
 // aparelho anteriores da conta. A tela cifra este token com a senha
 // local; o servidor guarda só o hash.
@@ -2273,7 +2048,7 @@ func authSessionHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(walletSessionResponse(wallet, wallet.Email, token, expiry))
+	json.NewEncoder(w).Encode(walletSessionResponse(wallet, token, expiry))
 }
 
 func sessionTokenFromRequest(r *http.Request, bodyToken string) string {
@@ -2429,11 +2204,11 @@ func issuePendingRecoveryKey(w http.ResponseWriter, wallet *Wallet) {
 }
 
 // recoveryRegenerateHandler gera uma chave NOVA para quem já tem uma
-// (perdeu o papel). Exige reconfirmação de identidade: login Google
-// fresco, validado no servidor, do mesmo e-mail vinculado à carteira
-// da sessão. A chave antiga continua valendo até confirmar as 3
-// palavras da nova; confirmou, a antiga deixa de valer na hora.
-// Saldo, endereço e histórico ficam intactos — a chave é só a porta.
+// (perdeu o papel). Exige provar as 12 palavras atuais — não existe
+// mais confirmação pelo Google. A chave antiga continua valendo até
+// confirmar as palavras da nova; confirmou, a antiga deixa de valer
+// na hora e o login local anterior é revogado. Saldo, endereço e
+// histórico ficam intactos — a chave é só a porta.
 func recoveryRegenerateHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
@@ -2443,60 +2218,44 @@ func recoveryRegenerateHandler(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Address      string `json:"address"`
 		SessionToken string `json:"session_token"`
-		Credential   string `json:"credential"`
 		Words        string `json:"words"`
+		// Credential de cliente antigo é ignorado: Google não entra mais.
+		Credential string `json:"credential"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "JSON inválido", http.StatusBadRequest)
 		return
 	}
-	// Confirmação de identidade: Google fresco do dono OU as 12
-	// palavras atuais (para quem já entra só pelas palavras).
-	gEmail := ""
-	if strings.TrimSpace(req.Credential) != "" {
-		email, _, ok := verifyGoogleCredentialFn(req.Credential)
-		if !ok || email == "" {
-			http.Error(w, "Token Google inválido ou expirado. Entre com sua conta Google de novo.", http.StatusUnauthorized)
-			return
-		}
-		gEmail = email
-	}
 	stateMu.Lock()
-	defer stateMu.Unlock()
 	wallet := authWalletLocked(req.Address, sessionTokenFromRequest(r, req.SessionToken))
 	if wallet == nil {
+		stateMu.Unlock()
 		http.Error(w, "Sessão expirada ou inválida. Faça login novamente.", http.StatusUnauthorized)
 		return
 	}
 	if wallet.RecoveryHash == "" {
+		stateMu.Unlock()
 		http.Error(w, "Esta carteira ainda não tem chave. Crie a primeira chave de recuperação.", http.StatusConflict)
 		return
 	}
-	if gEmail != "" {
-		// O Google fresco tem que ser do dono: mesmo e-mail vinculado.
-		if state.Emails[gEmail] != wallet.Address && !strings.EqualFold(wallet.Email, gEmail) {
-			http.Error(w, "Esta conta Google não é a dona desta carteira. Entre com o e-mail vinculado para gerar uma chave nova.", http.StatusForbidden)
-			return
-		}
-	} else {
-		words := strings.Fields(strings.ToLower(strings.TrimSpace(req.Words)))
-		addr := wallet.Address
-		stateMu.Unlock()
-		ok, locked := verifyPhrase(addr, words)
-		stateMu.Lock()
-		wallet = authWalletLocked(req.Address, sessionTokenFromRequest(r, req.SessionToken))
-		if wallet == nil {
-			http.Error(w, "Sessão expirada ou inválida. Faça login novamente.", http.StatusUnauthorized)
-			return
-		}
-		if locked {
-			http.Error(w, "Muitas tentativas. Aguarde alguns minutos e tente de novo.", http.StatusTooManyRequests)
-			return
-		}
-		if !ok {
-			http.Error(w, "Para gerar uma chave nova, confirme com sua conta Google ou com suas 12 palavras atuais.", http.StatusUnauthorized)
-			return
-		}
+	addr := wallet.Address
+	stateMu.Unlock()
+	words := strings.Fields(strings.ToLower(strings.TrimSpace(req.Words)))
+	ok, locked := verifyPhrase(addr, words)
+	if locked {
+		http.Error(w, "Muitas tentativas. Aguarde alguns minutos e tente de novo.", http.StatusTooManyRequests)
+		return
+	}
+	if !ok {
+		http.Error(w, "Para gerar uma chave nova, confirme com suas 12 palavras atuais.", http.StatusUnauthorized)
+		return
+	}
+	stateMu.Lock()
+	defer stateMu.Unlock()
+	wallet = authWalletLocked(req.Address, sessionTokenFromRequest(r, req.SessionToken))
+	if wallet == nil {
+		http.Error(w, "Sessão expirada ou inválida. Faça login novamente.", http.StatusUnauthorized)
+		return
 	}
 	issuePendingRecoveryKey(w, wallet)
 }
@@ -2549,107 +2308,6 @@ func recoveryConfirmHandler(w http.ResponseWriter, r *http.Request) {
 	saveState()
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{"has_recovery": true})
-}
-
-func recoveryVerifyHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
-		return
-	}
-	if !limiter.allow(getClientIP(r), 10, 900) {
-		http.Error(w, "Muitas tentativas. Aguarde e tente de novo.", http.StatusTooManyRequests)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
-	var req struct {
-		Address string `json:"address"`
-		Words   string `json:"words"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Dados inválidos.", http.StatusBadRequest)
-		return
-	}
-	address := strings.TrimSpace(req.Address)
-	words := strings.Fields(strings.ToLower(strings.TrimSpace(req.Words)))
-	var locked bool
-	if address != "" {
-		var ok bool
-		ok, locked = verifyPhrase(address, words)
-		if !ok {
-			address = ""
-		}
-	} else {
-		address, locked = verifyPhraseOnly(words, getClientIP(r))
-	}
-	if locked {
-		http.Error(w, "Muitas tentativas. Aguarde alguns minutos e tente de novo.", http.StatusTooManyRequests)
-		return
-	}
-	stateMu.Lock()
-	defer stateMu.Unlock()
-	wallet := state.Wallets[address]
-	if address == "" || wallet == nil {
-		http.Error(w, phraseGenericError, http.StatusUnauthorized)
-		return
-	}
-	tok, _ := generateSessionToken()
-	recoveryTokens[tok] = struct {
-		Address string
-		Expiry  int64
-	}{Address: wallet.Address, Expiry: time.Now().Unix() + 900}
-	saveState()
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"recovery_token": tok})
-}
-
-func recoveryLinkHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-	var req struct {
-		RecoveryToken string `json:"recovery_token"`
-		Credential    string `json:"credential"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "JSON inválido", http.StatusBadRequest)
-		return
-	}
-	email, _, ok := verifyGoogleCredentialFn(req.Credential)
-	if !ok || email == "" {
-		http.Error(w, "Token Google inválido ou expirado", http.StatusUnauthorized)
-		return
-	}
-	stateMu.Lock()
-	defer stateMu.Unlock()
-	entry, exists := recoveryTokens[strings.TrimSpace(req.RecoveryToken)]
-	if !exists || time.Now().Unix() > entry.Expiry {
-		http.Error(w, "Recuperação expirada. Digite as 12 palavras de novo.", http.StatusUnauthorized)
-		return
-	}
-	if other, taken := state.Emails[email]; taken && other != entry.Address {
-		http.Error(w, "Este e-mail já está vinculado a outra carteira.", http.StatusConflict)
-		return
-	}
-	// Remove e-mails antigos desta carteira (exceto masters da admin,
-	// que o servidor sempre mantém) e vincula o novo.
-	for e, addr := range state.Emails {
-		if addr == entry.Address && !isMasterEmail(e) {
-			delete(state.Emails, e)
-		}
-	}
-	state.Emails[email] = entry.Address
-	if wallet := state.Wallets[entry.Address]; wallet != nil {
-		wallet.Email = email
-		wallet.SessionToken = ""
-		wallet.TokenExpiry = 0
-		wallet.DeviceTokens = nil
-	}
-	delete(recoveryTokens, strings.TrimSpace(req.RecoveryToken))
-	saveState()
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{"address": entry.Address, "email": email})
 }
 
 // Pacote do minerador CLI embutido no binário do servidor: a imagem
@@ -3116,8 +2774,6 @@ func setupRouter() http.Handler {
 	mux.HandleFunc("/recovery/create", recoveryCreateHandler)
 	mux.HandleFunc("/recovery/regenerate", recoveryRegenerateHandler)
 	mux.HandleFunc("/recovery/confirm", recoveryConfirmHandler)
-	mux.HandleFunc("/recovery/verify", recoveryVerifyHandler)
-	mux.HandleFunc("/recovery/link", recoveryLinkHandler)
 
 	// Nunca expõe e-mail nem token de sessão na consulta pública de carteira
 	mux.HandleFunc("/wallet", func(w http.ResponseWriter, r *http.Request) {
@@ -3554,7 +3210,6 @@ func setupRouter() http.Handler {
 	// Generosos para o uso normal da página e do node; barram abuso.
 	routeLimits := map[string][2]int64{
 		"/login":               {60, 900},
-		"/recovery/link":       {30, 900},
 		"/recovery/create":     {30, 900},
 		"/recovery/regenerate": {30, 900},
 		"/recovery/confirm":    {60, 900},

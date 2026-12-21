@@ -78,7 +78,6 @@ func TestBlockCycleSupplyAndDynamicDifficulty(t *testing.T) {
 	state.Wallets[minerAddr] = &Wallet{
 		Address:      minerAddr,
 		Balance:      0,
-		Email:        "miner@ecopacto.org",
 		Name:         "Minerador Teste",
 		SessionToken: "tok_miner",
 	}
@@ -153,12 +152,12 @@ func TestSecurityAndEndpoints(t *testing.T) {
 
 	router := setupRouter()
 
-	// 1. Ataque de personificação da carteira administrativa sem token Google -> 401
+	// 1. Personificação da carteira administrativa por e-mail -> 401 (sem Google)
 	reqAdminSpoof := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"email":"`+"dono@exemplo.com"+`","name":"Hacker"}`))
 	recAdminSpoof := httptest.NewRecorder()
 	router.ServeHTTP(recAdminSpoof, reqAdminSpoof)
 	if recAdminSpoof.Code != http.StatusUnauthorized {
-		t.Fatalf("Esperado 401 ao tentar logar admin sem Google JWT, obtido %d", recAdminSpoof.Code)
+		t.Fatalf("Esperado 401 ao tentar logar admin por e-mail, obtido %d", recAdminSpoof.Code)
 	}
 
 	// 2. GET em /mine/submit (tentativa antiga de cunhagem sem PoW) -> 405
@@ -191,7 +190,7 @@ func TestSecurityAndEndpoints(t *testing.T) {
 	// 4. /send sem session_token -> 401
 	stateMu.Lock()
 	destAddr := "ECO_dest00000000000000000001"
-	state.Wallets[destAddr] = &Wallet{Address: destAddr, Balance: 0, Email: "dest@eco.org", Name: "Dest"}
+	state.Wallets[destAddr] = &Wallet{Address: destAddr, Balance: 0, Name: "Dest"}
 	state.Wallets[ADMIN_WALLET_ADDR].SessionToken = "valid_admin_token"
 	state.Wallets[ADMIN_WALLET_ADDR].Balance = EcoAmount(10000 * ECO_SCALE) // saldo minerado simulado (sem reserva)
 	stateMu.Unlock()
@@ -681,13 +680,14 @@ func TestDBPathEnvBackupRotationAndAdminEndpoints(t *testing.T) {
 	}
 }
 
-func TestLoginSomenteGoogleEAdminSemEnv(t *testing.T) {
+func TestLoginGoogleRemovidoEAdminSemEnv(t *testing.T) {
 	cleanup := setupIsolatedState(t)
 	defer cleanup()
 	router := setupRouter()
 
-	// Login só por e-mail (comum e master) e com admin_key no corpo: 401,
-	// sem criar carteira nem sessão.
+	// Google removido de vez: e-mail, credential, admin_key no corpo e
+	// até MASTER_EMAILS no ambiente não criam carteira nem sessão.
+	t.Setenv("MASTER_EMAILS", "dono@exemplo.com")
 	for _, body := range []string{
 		`{"email":"novo@exemplo.com","name":"Novo"}`,
 		`{"email":"` + "dono@exemplo.com" + `","name":"Master"}`,
@@ -698,12 +698,21 @@ func TestLoginSomenteGoogleEAdminSemEnv(t *testing.T) {
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
 		if rec.Code != http.StatusUnauthorized {
-			t.Fatalf("login sem Google válido deveria ser 401, foi %d (%s)", rec.Code, body)
+			t.Fatalf("login pelo Google/e-mail deveria ser 401, foi %d (%s)", rec.Code, body)
+		}
+	}
+	// Rotas antigas de vincular e-mail não existem mais.
+	for _, path := range []string{"/recovery/verify", "/recovery/link"} {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"credential":"fake"}`))
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("rota antiga %s deveria ser 404, foi %d", path, rec.Code)
 		}
 	}
 	stateMu.Lock()
-	if _, exists := state.Emails["novo@exemplo.com"]; exists {
-		t.Fatalf("login recusado não pode criar carteira")
+	if len(state.Wallets) != 1 {
+		t.Fatalf("login recusado não pode criar carteira: %d carteiras", len(state.Wallets))
 	}
 	if state.Wallets[ADMIN_WALLET_ADDR].SessionToken != "" {
 		t.Fatalf("login recusado não pode criar sessão admin")
@@ -763,8 +772,8 @@ func TestPerfilEChaveRecuperacao12Palavras(t *testing.T) {
 	addr := "ECO_perfil0000000000000001"
 	other := "ECO_perfil0000000000000002"
 	stateMu.Lock()
-	state.Wallets[addr] = &Wallet{Address: addr, Balance: EcoAmount(10 * ECO_SCALE), Email: "velho@exemplo.com", Name: "Antigo", SessionToken: "tok_perfil", TokenExpiry: time.Now().Unix() + 3600}
-	state.Wallets[other] = &Wallet{Address: other, Email: "outro@exemplo.com", Name: "Outro", SessionToken: "tok_outro", TokenExpiry: time.Now().Unix() + 3600}
+	state.Wallets[addr] = &Wallet{Address: addr, Balance: EcoAmount(10 * ECO_SCALE), Name: "Antigo", SessionToken: "tok_perfil", TokenExpiry: time.Now().Unix() + 3600}
+	state.Wallets[other] = &Wallet{Address: other, Name: "Outro", SessionToken: "tok_outro", TokenExpiry: time.Now().Unix() + 3600}
 	state.Emails["velho@exemplo.com"] = addr
 	state.Emails["outro@exemplo.com"] = other
 	stateMu.Unlock()
@@ -831,37 +840,39 @@ func TestPerfilEChaveRecuperacao12Palavras(t *testing.T) {
 		t.Fatalf("recriar chave deveria recusar: code=%d", rec.Code)
 	}
 
-	// Recuperação errada recusa e conta tentativa; certa emite token.
+	// Senha perdida: palavras erradas recusam e contam tentativa;
+	// certas entram na MESMA conta/saldo e o recadastro de nome/senha
+	// (novo token de aparelho) revoga o token anterior.
+	rec = post("/auth/device-token", `{"address":"`+addr+`","session_token":"tok_perfil"}`)
+	var devAntes struct {
+		DeviceToken string `json:"device_token"`
+	}
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &devAntes) != nil || devAntes.DeviceToken == "" {
+		t.Fatalf("token de aparelho antes: code=%d body=%s", rec.Code, rec.Body.String())
+	}
 	wrong := append([]string{}, created.Words...)
 	wrong[0] = "palavraerrada"
-	rec = post("/recovery/verify", `{"address":"`+addr+`","words":"`+strings.Join(wrong, " ")+`"}`)
-	if rec.Code != 401 || recoveryAttempts[addr].Count != 1 {
-		t.Fatalf("recuperação errada: code=%d tentativas=%d", rec.Code, recoveryAttempts[addr].Count)
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(wrong, " ")+`"}`)
+	if rec.Code != 401 {
+		t.Fatalf("palavras erradas: code=%d", rec.Code)
 	}
-	rec = post("/recovery/verify", `{"address":"`+addr+`","words":"`+strings.Join(created.Words, " ")+`"}`)
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(created.Words, " ")+`"}`)
+	var phraseSess struct {
+		Address      string `json:"address"`
+		BalanceUnits string `json:"balance_units"`
+		SessionToken string `json:"session_token"`
+	}
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &phraseSess) != nil ||
+		phraseSess.Address != addr || phraseSess.BalanceUnits != "1000000" || phraseSess.SessionToken == "" {
+		t.Fatalf("palavras certas deveriam entrar na mesma conta/saldo: code=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = post("/auth/device-token", `{"address":"`+addr+`","session_token":"`+phraseSess.SessionToken+`"}`)
 	if rec.Code != 200 {
-		t.Fatalf("recuperação certa: code=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("recadastrar nome/senha: code=%d body=%s", rec.Code, rec.Body.String())
 	}
-	var verified struct {
-		RecoveryToken string `json:"recovery_token"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &verified); err != nil || verified.RecoveryToken == "" {
-		t.Fatalf("token de recuperação ausente: %v", err)
-	}
-
-	// Vincular e-mail novo (Google simulado): troca o antigo, saldo intacto.
-	origVerify := verifyGoogleCredentialFn
-	verifyGoogleCredentialFn = func(string) (string, string, bool) { return "novo@exemplo.com", "Manoel", true }
-	defer func() { verifyGoogleCredentialFn = origVerify }()
-	rec = post("/recovery/link", `{"recovery_token":"`+verified.RecoveryToken+`","credential":"fake"}`)
-	if rec.Code != 200 {
-		t.Fatalf("vincular e-mail novo: code=%d body=%s", rec.Code, rec.Body.String())
-	}
-	if state.Emails["novo@exemplo.com"] != addr {
-		t.Fatalf("e-mail novo não vinculado")
-	}
-	if _, exists := state.Emails["velho@exemplo.com"]; exists {
-		t.Fatalf("e-mail antigo deveria sair")
+	rec = post("/auth/session", `{"address":"`+addr+`","session_token":"`+devAntes.DeviceToken+`"}`)
+	if rec.Code != 401 {
+		t.Fatalf("token anterior deveria estar revogado no recadastro: code=%d", rec.Code)
 	}
 	if state.Wallets[addr].Balance != EcoAmount(10*ECO_SCALE) {
 		t.Fatalf("saldo mudou na recuperação")
@@ -881,7 +892,7 @@ func TestGerarChaveNovaRecuperacao(t *testing.T) {
 
 	addr := "ECO_chavenova000000000001"
 	stateMu.Lock()
-	state.Wallets[addr] = &Wallet{Address: addr, Balance: EcoAmount(10 * ECO_SCALE), Email: "dono@exemplo.com", Name: "Dono", SessionToken: "tok_dono", TokenExpiry: time.Now().Unix() + 3600}
+	state.Wallets[addr] = &Wallet{Address: addr, Balance: EcoAmount(10 * ECO_SCALE), Name: "Dono", SessionToken: "tok_dono", TokenExpiry: time.Now().Unix() + 3600}
 	state.Emails["dono@exemplo.com"] = addr
 	stateMu.Unlock()
 
@@ -895,13 +906,17 @@ func TestGerarChaveNovaRecuperacao(t *testing.T) {
 		Words            []string `json:"words"`
 		ConfirmPositions []int    `json:"confirm_positions"`
 	}
-	confirm := func(k keyResp) {
+	confirm := func(k keyResp, token ...string) {
+		tok := "tok_dono"
+		if len(token) > 0 && token[0] != "" {
+			tok = token[0]
+		}
 		answers := make([]string, 3)
 		for i, pos := range k.ConfirmPositions {
 			answers[i] = k.Words[pos]
 		}
 		answersJSON, _ := json.Marshal(answers)
-		rec := post("/recovery/confirm", `{"address":"`+addr+`","session_token":"tok_dono","answers":`+string(answersJSON)+`}`)
+		rec := post("/recovery/confirm", `{"address":"`+addr+`","session_token":"`+tok+`","answers":`+string(answersJSON)+`}`)
 		if rec.Code != 200 {
 			t.Fatalf("confirmar chave: code=%d body=%s", rec.Code, rec.Body.String())
 		}
@@ -919,33 +934,19 @@ func TestGerarChaveNovaRecuperacao(t *testing.T) {
 	confirm(oldKey)
 	oldHash := state.Wallets[addr].RecoveryHash
 
-	// Google simulado: credencial decide o e-mail.
-	origVerify := verifyGoogleCredentialFn
-	verifyGoogleCredentialFn = func(cred string) (string, string, bool) {
-		switch cred {
-		case "fake-dono":
-			return "dono@exemplo.com", "Dono", true
-		case "fake-outro":
-			return "outro@exemplo.com", "Outro", true
-		}
-		return "", "", false
-	}
-	defer func() { verifyGoogleCredentialFn = origVerify }()
-
-	// Sem Google fresco: recusado, hash intacto.
+	// Sem palavras atuais (só sessão, ou credential antigo): recusado.
 	rec = post("/recovery/regenerate", `{"address":"`+addr+`","session_token":"tok_dono"}`)
 	if rec.Code != 401 || state.Wallets[addr].RecoveryHash != oldHash {
-		t.Fatalf("regenerar sem Google deveria recusar 401: code=%d", rec.Code)
+		t.Fatalf("regenerar sem palavras atuais deveria recusar 401: code=%d", rec.Code)
 	}
-	// Google de outro e-mail: recusado, hash intacto.
-	rec = post("/recovery/regenerate", `{"address":"`+addr+`","session_token":"tok_dono","credential":"fake-outro"}`)
-	if rec.Code != 403 || state.Wallets[addr].RecoveryHash != oldHash {
-		t.Fatalf("regenerar com outro e-mail deveria recusar 403: code=%d", rec.Code)
-	}
-	// Google do dono: gera chave nova pendente.
 	rec = post("/recovery/regenerate", `{"address":"`+addr+`","session_token":"tok_dono","credential":"fake-dono"}`)
+	if rec.Code != 401 || state.Wallets[addr].RecoveryHash != oldHash {
+		t.Fatalf("regenerar só com credential antigo deveria recusar 401: code=%d", rec.Code)
+	}
+	// Provando as palavras atuais: gera chave nova pendente.
+	rec = post("/recovery/regenerate", `{"address":"`+addr+`","session_token":"tok_dono","words":"`+strings.Join(oldKey.Words, " ")+`"}`)
 	if rec.Code != 200 {
-		t.Fatalf("regenerar com dono: code=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("regenerar com palavras atuais: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var newKey keyResp
 	if err := json.Unmarshal(rec.Body.Bytes(), &newKey); err != nil || len(newKey.Words) != 12 || len(newKey.ConfirmPositions) != 3 {
@@ -954,31 +955,34 @@ func TestGerarChaveNovaRecuperacao(t *testing.T) {
 	if strings.Join(newKey.Words, " ") == strings.Join(oldKey.Words, " ") {
 		t.Fatalf("chave nova igual à antiga")
 	}
-	// Antes de confirmar, a antiga ainda vale na recuperação.
+	// Antes de confirmar, a antiga ainda vale no login pelas palavras.
 	if state.Wallets[addr].RecoveryHash != oldHash {
 		t.Fatalf("hash trocou antes da confirmação")
 	}
-	rec = post("/recovery/verify", `{"address":"`+addr+`","words":"`+strings.Join(oldKey.Words, " ")+`"}`)
-	if rec.Code != 200 {
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(oldKey.Words, " ")+`"}`)
+	var loginSess struct {
+		SessionToken string `json:"session_token"`
+	}
+	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &loginSess) != nil || loginSess.SessionToken == "" {
 		t.Fatalf("chave antiga deveria valer até confirmar a nova: code=%d", rec.Code)
 	}
 	// Confirmou a nova: antiga deixa de valer, nova aceita.
-	confirm(newKey)
+	confirm(newKey, loginSess.SessionToken)
 	if state.Wallets[addr].RecoveryHash == oldHash {
 		t.Fatalf("hash não trocou após confirmar a nova")
 	}
-	rec = post("/recovery/verify", `{"address":"`+addr+`","words":"`+strings.Join(oldKey.Words, " ")+`"}`)
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(oldKey.Words, " ")+`"}`)
 	if rec.Code != 401 {
 		t.Fatalf("chave antiga deveria recusar após a troca: code=%d", rec.Code)
 	}
-	rec = post("/recovery/verify", `{"address":"`+addr+`","words":"`+strings.Join(newKey.Words, " ")+`"}`)
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(newKey.Words, " ")+`"}`)
 	if rec.Code != 200 {
-		t.Fatalf("chave nova deveria aceitar na recuperação: code=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("chave nova deveria aceitar no login: code=%d body=%s", rec.Code, rec.Body.String())
 	}
-	// Saldo, endereço e e-mail intactos: a chave é só a porta.
+	// Saldo e endereço intactos: a chave é só a porta.
 	w := state.Wallets[addr]
-	if w.Balance != EcoAmount(10*ECO_SCALE) || w.Address != addr || state.Emails["dono@exemplo.com"] != addr {
-		t.Fatalf("saldo/endereço/e-mail mudaram ao gerar chave nova")
+	if w.Balance != EcoAmount(10*ECO_SCALE) || w.Address != addr {
+		t.Fatalf("saldo/endereço mudaram ao gerar chave nova")
 	}
 }
 
@@ -1077,10 +1081,10 @@ func TestDownloadMineradorCLI(t *testing.T) {
 }
 
 // Login pelas 12 palavras (2026-12-21): cadastro novo nasce das
-// palavras, conta antiga do Google migra para a MESMA carteira,
+// palavras, conta existente entra pelas palavras na MESMA carteira,
 // frase errada é genérica com bloqueio, e o token de aparelho do
 // login local é revogável/expirável sem guardar segredo em claro.
-func TestLogin12PalavrasCadastroMigracaoETokenAparelho(t *testing.T) {
+func TestLogin12PalavrasCadastroContaExistenteETokenAparelho(t *testing.T) {
 	cleanup := setupIsolatedState(t)
 	defer cleanup()
 	handler := setupRouter()
@@ -1197,47 +1201,26 @@ func TestLogin12PalavrasCadastroMigracaoETokenAparelho(t *testing.T) {
 		t.Fatalf("token revogado não pode abrir sessão: code=%d", rec.Code)
 	}
 
-	// Migração Google: conta antiga com saldo entra pelo Google, cria
-	// as palavras na MESMA conta e depois entra pelas palavras no
-	// mesmo endereço/saldo — nunca numa carteira nova vazia.
-	origVerify := verifyGoogleCredentialFn
-	verifyGoogleCredentialFn = func(string) (string, string, bool) { return "antigo@exemplo.com", "Antigo", true }
-	defer func() { verifyGoogleCredentialFn = origVerify }()
+	// Conta existente com saldo e palavras já criadas: Google não
+	// entra mais (401, sem sessão); pelas palavras cai na MESMA conta.
 	oldAddr := "ECO_antigo0000000000000001"
+	oldWords := []string{"sol", "lua", "mar", "rio", "ceu", "terra", "fogo", "vento", "chuva", "neve", "pedra", "flor"}
+	salt := "0123456789abcdef0123456789abcdef"
 	stateMu.Lock()
-	state.Wallets[oldAddr] = &Wallet{Address: oldAddr, Balance: EcoAmount(8890 * ECO_SCALE), Email: "antigo@exemplo.com", Name: "Antigo"}
-	state.Emails["antigo@exemplo.com"] = oldAddr
+	state.Wallets[oldAddr] = &Wallet{
+		Address: oldAddr, Balance: EcoAmount(8890 * ECO_SCALE), Name: "Antigo",
+		RecoverySalt:  salt,
+		RecoveryHash:  hashRecoveryWords(salt, normalizeRecoveryWords(oldWords)),
+		RecoveryIndex: recoveryIndexFor(normalizeRecoveryWords(oldWords)),
+	}
 	stateMu.Unlock()
 	rec = post("/login", `{"email":"antigo@exemplo.com","name":"Antigo","credential":"fake"}`)
+	if rec.Code != 401 || state.Wallets[oldAddr].SessionToken != "" {
+		t.Fatalf("login pelo Google deveria recusar sem sessão: code=%d", rec.Code)
+	}
+	rec = post("/auth/phrase-login", `{"words":"`+strings.Join(oldWords, " ")+`"}`)
 	if rec.Code != 200 {
-		t.Fatalf("login Google migração: code=%d body=%s", rec.Code, rec.Body.String())
-	}
-	var googleSession struct {
-		Address      string `json:"address"`
-		BalanceUnits string `json:"balance_units"`
-		SessionToken string `json:"session_token"`
-		HasRecovery  bool   `json:"has_recovery"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &googleSession); err != nil || googleSession.Address != oldAddr || googleSession.BalanceUnits != "889000000" || googleSession.HasRecovery {
-		t.Fatalf("migração deveria cair na mesma conta com saldo: %+v err=%v", googleSession, err)
-	}
-	// Sem palavras confirmadas, nome/senha local não cadastra.
-	rec = post("/auth/device-token", `{"address":"`+oldAddr+`","session_token":"`+googleSession.SessionToken+`"}`)
-	if rec.Code != 409 {
-		t.Fatalf("token de aparelho antes das palavras deveria recusar: code=%d", rec.Code)
-	}
-	rec = post("/recovery/create", `{"address":"`+oldAddr+`","session_token":"`+googleSession.SessionToken+`"}`)
-	var created wordsResp
-	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &created) != nil || len(created.Words) != 12 {
-		t.Fatalf("criar palavras na migração: code=%d body=%s", rec.Code, rec.Body.String())
-	}
-	rec = post("/recovery/confirm", `{"address":"`+oldAddr+`","session_token":"`+googleSession.SessionToken+`","answers":`+answersFor(created)+`}`)
-	if rec.Code != 200 {
-		t.Fatalf("confirmar palavras na migração: code=%d body=%s", rec.Code, rec.Body.String())
-	}
-	rec = post("/auth/phrase-login", `{"address":"`+oldAddr+`","words":"`+strings.Join(created.Words, " ")+`"}`)
-	if rec.Code != 200 {
-		t.Fatalf("login pelas palavras pós-migração: code=%d body=%s", rec.Code, rec.Body.String())
+		t.Fatalf("login pelas palavras conta existente: code=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var phraseSession struct {
 		Address      string `json:"address"`
@@ -1247,14 +1230,15 @@ func TestLogin12PalavrasCadastroMigracaoETokenAparelho(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &phraseSession); err != nil || phraseSession.Address != oldAddr || phraseSession.BalanceUnits != "889000000" {
 		t.Fatalf("login pelas palavras deveria manter conta e saldo: %+v err=%v", phraseSession, err)
 	}
-	// Gerar palavras novas provando as atuais (sem Google) funciona e,
+	created := wordsResp{Words: oldWords}
+	// Gerar palavras novas provando as atuais funciona e,
 	// ao confirmar, revoga o login local anterior.
 	rec = post("/auth/device-token", `{"address":"`+oldAddr+`","session_token":"`+phraseSession.SessionToken+`"}`)
 	var devOld struct {
 		DeviceToken string `json:"device_token"`
 	}
 	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &devOld) != nil {
-		t.Fatalf("token de aparelho pós-migração: code=%d", rec.Code)
+		t.Fatalf("token de aparelho conta existente: code=%d", rec.Code)
 	}
 	rec = post("/recovery/regenerate", `{"address":"`+oldAddr+`","session_token":"`+phraseSession.SessionToken+`","words":"`+strings.Join(created.Words, " ")+`"}`)
 	var regenerated wordsResp
@@ -1362,7 +1346,7 @@ func TestLoginSoCom12PalavrasSemEndereco(t *testing.T) {
 	stateMu.Lock()
 	state.Wallets[oldAddr] = &Wallet{
 		Address: oldAddr, Balance: EcoAmount(8890 * ECO_SCALE),
-		Email: "antiga@exemplo.com", Name: "Antiga",
+		Name:         "Antiga",
 		RecoverySalt: salt,
 		RecoveryHash: hashRecoveryWords(salt, normalizeRecoveryWords(oldWords)),
 		// sem RecoveryIndex de propósito
@@ -1577,18 +1561,19 @@ func TestClientIPIgnoraForwardedForDeclarado(t *testing.T) {
 	}
 }
 
-// Transferência nova sai assinada pelo servidor; e-mails master só
-// vêm do ambiente, sem nenhum fixo no código.
-func TestTransferenciaAssinadaEMasterSoDoAmbiente(t *testing.T) {
+// Transferência nova sai assinada pelo servidor; MASTER_EMAILS no
+// ambiente não dá entrada para ninguém (Google removido).
+func TestTransferenciaAssinadaEMasterEmailsSemUso(t *testing.T) {
 	cleanup := setupIsolatedState(t)
 	defer cleanup()
-	if len(masterEmails()) != 0 && os.Getenv("MASTER_EMAILS") == "" {
-		t.Fatalf("master sem variável de ambiente: %v", masterEmails())
-	}
 	t.Setenv("MASTER_EMAILS", "Dono@Exemplo.com, outro@exemplo.com")
-	MASTER_EMAILS_VAL = ""
-	if !isMasterEmail("dono@exemplo.com") || isMasterEmail("estranho@exemplo.com") {
-		t.Fatal("masterEmails não leu do ambiente")
+	routerLogin := setupRouter()
+	reqLogin := httptest.NewRequest(http.MethodPost, "/login",
+		strings.NewReader(`{"email":"dono@exemplo.com","credential":"fake"}`))
+	recLogin := httptest.NewRecorder()
+	routerLogin.ServeHTTP(recLogin, reqLogin)
+	if recLogin.Code != 401 || state.Wallets[ADMIN_WALLET_ADDR].SessionToken != "" {
+		t.Fatalf("MASTER_EMAILS não pode dar entrada: code=%d", recLogin.Code)
 	}
 
 	stateMu.Lock()

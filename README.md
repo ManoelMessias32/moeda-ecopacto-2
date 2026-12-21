@@ -78,7 +78,6 @@ Para isso não acontecer, o banco precisa ficar num **volume persistente**:
 | `ECOPACTO_DB_PATH` | Caminho completo do banco (ex.: `/data/blockchain.db`) |
 | `DATA_DIR` | Pasta do banco (alternativa; banco vira `$DATA_DIR/blockchain.db`) |
 | `ADMIN_KEY` | Chave admin (backup/restore). **Obrigatória na Railway** para os endpoints admin funcionarem; sem ela eles ficam desativados (401) e o resto do servidor funciona normal. Não existe chave padrão no código — a antiga que estava no código deve ser considerada exposta e trocada por uma nova, forte, definida só na Railway (nunca no chat nem no repositório). |
-| `MASTER_EMAILS` | E-mails do dono da carteira admin, separados por vírgula. Só do ambiente, nunca do código. Sem ela, nenhum e-mail é master: e-mail já vinculado no banco continua entrando na mesma carteira e o login pelas 12 palavras não depende disso. |
 | `ECOPACTO_TX_SIGNING_KEY` | Opcional: segredo que assina bloco de transferência para o full node conferir. Sem ela, a assinatura deriva da `ADMIN_KEY` já existente. Nunca no código nem no chat. |
 | `PORT` | Porta HTTP (Railway define sozinha) |
 
@@ -98,11 +97,13 @@ bom para teste local, **não** para produção.
   A carteira trava depois de 2 horas e pede a senha de novo; senha
   esquecida ou aparelho novo: volta pelas 12 palavras e recadastra,
   revogando o token anterior.
-- **Google é migração de quem já tinha carteira:** entrar uma vez cai
-  na mesma conta (mesmo endereço e saldo), cria/confirma as 12
-  palavras e só depois cadastra nome e senha. Sem credential Google
-  válido, `/login` responde 401 para qualquer e-mail, sem criar
-  carteira nem sessão. Não há atalho por e-mail nem por chave admin.
+- **Sem Google e sem e-mail:** a entrada é só pelas 12 palavras e,
+  depois delas, nome e senha locais. Quem já tem nome e senha
+  salvos neste aparelho entra direto com a senha, sem digitar as
+  palavras; perdeu a senha ou trocou de aparelho, volta pelas 12
+  palavras e recadastra nome e senha, revogando o token anterior.
+  A rota antiga `/login` responde 401 e não cria carteira nem
+  sessão. Não há atalho por e-mail nem por chave admin.
 - O **full node** (fase 2) já existe: programa de janela preta
   (`full_node/`, pacote `ecopacto-full-node-windows.zip` na página da
   carteira) que sincroniza do servidor semente e de pares, guarda
@@ -161,24 +162,23 @@ go test ./full_node/ ./minerador_cli/        # testes do node e do minerador
 - **Quem tiver as 12 palavras tem a carteira.** Anote em papel,
   guarde em lugar seguro e nunca mande para ninguém.
 - Perdeu o papel? No perfil, **"Gerar chave nova"** cria outras
-  palavras, exigindo confirmar a identidade com a conta Google de
-  novo (mesmo e-mail vinculado) ou com as 12 palavras atuais. As palavras novas
+  palavras, exigindo confirmar com as 12 palavras atuais. As palavras novas
   aparecem abaixo do botão, numeradas, com botão de copiar, e
   somem ao fechar o perfil — não dá para ver de novo. A chave
   antiga continua valendo até confirmar 3 palavras da nova;
   confirmou, **a antiga deixa de valer na hora** e o login local
   anterior é revogado (recadastra nome e senha depois). Saldo,
   endereço e histórico não mudam: as palavras são a porta de entrada.
-- Recuperação ("Perdi meu e-mail"): só as 12 palavras, com limite de tentativas e bloqueio temporário.
-  Conferindo, a pessoa entra com um e-mail Google novo, que fica
-  vinculado à mesma carteira (o antigo sai). Saldo e endereço
+- Perdeu a senha: entra com as 12 palavras, com limite de
+  tentativas e bloqueio temporário, e recadastra nome e senha
+  deste aparelho, revogando o token anterior. Saldo e endereço
   não mudam. A rede continua centralizada num servidor só.
 
 ## Minerador CLI simples (.bat, janela preta)
 
 Caminho principal para minerar no Windows, sem app e sem navegador:
 
-1. Crie a carteira na web pelas 12 palavras (ou migre a sua do Google) e copie seu endereço `ECO_...`.
+1. Crie a carteira na web pelas 12 palavras e copie seu endereço `ECO_...`.
 2. Descompacte o pacote do minerador CLI.
 3. Cole o endereço no campo `wallet` do `config.json` (ou baixe o
    config já preenchido na página da carteira e coloque na pasta).

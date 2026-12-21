@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>EcoPacto | Carteira, rede e minerador da moeda ECO</title>
     <meta name="description" content="Carteira e rede da EcoPacto: crie sua carteira, acompanhe os blocos minerados, baixe o minerador para computador e leia o whitepaper em português.">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-dark: #040609;
@@ -23,7 +21,7 @@
             --sidebar-width: 250px;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
         body {
             background-color: var(--bg-dark);
             background-image: linear-gradient(180deg, rgba(4, 6, 9, 0.26) 0%, rgba(4, 6, 9, 0.52) 100%),
@@ -125,7 +123,7 @@
 
         /* FRASE ESCRITA À MÃO ABAIXO DO LOGIN */
         .handwritten-slogan {
-            font-family: 'Caveat', cursive;
+            font-family: 'Segoe Script', 'Brush Script MT', cursive;
             font-size: 1.95rem;
             font-weight: 700;
             color: var(--accent-green-bright);
@@ -147,7 +145,7 @@
         .avatar-circle { width: 36px; height: 36px; border-radius: 50%; background: #1e293b; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent-green); border: 1px solid var(--border-accent); }
         .user-info { display: flex; flex-direction: column; text-align: left; }
         .user-info .name { font-size: 0.82rem; font-weight: 700; color: #fff; }
-        .user-info .email { font-size: 0.65rem; color: var(--text-muted); }
+        .user-info .status { font-size: 0.65rem; color: var(--text-muted); }
 
         /* SEÇÕES SPA */
         .page-section { display: none; }
@@ -446,7 +444,7 @@
                     <div class="header-subtitle">BLOCKCHAIN POR UM MUNDO MAIS VERDE</div>
                 </div>
 
-                <!-- USUÁRIO / LOGIN GOOGLE -->
+                <!-- USUÁRIO -->
                 <div id="user-logged-box" class="user-profile-area" style="display: none;">
                     <button class="icon-btn" onclick="syncWalletFromServer()" title="Atualizar Saldo">
                         <svg style="width:20px;height:20px;fill:currentColor" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
@@ -456,7 +454,7 @@
                         <div class="avatar-circle" id="disp-avatar-initial">E</div>
                         <div class="user-info">
                             <span class="name" id="disp-user-name">Carteira ECO</span>
-                            <span class="email" id="disp-user-email">Conectado</span>
+                            <span class="status" id="disp-user-status">Conectado</span>
                         </div>
                     </div>
                 </div>
@@ -486,7 +484,7 @@
                             <input type="password" class="modal-input" id="unlock-password" name="password" autocomplete="current-password" placeholder="Sua senha">
                             <button type="submit" class="modal-btn modal-btn-confirm" style="width:100%;">Desbloquear</button>
                         </form>
-                        <button class="auth-link" onclick="showAuthView('main')">Esqueci a senha — entrar com minhas 12 palavras</button>
+                        <button class="auth-link" onclick="showPhraseLogin()">Perdi minha senha / usar as 12 palavras</button>
                     </div>
 
                     <!-- Entrada principal -->
@@ -504,10 +502,7 @@
                             <p style="font-size:0.75rem;">Estando certas, o próximo passo é cadastrar nome e senha deste aparelho.</p>
                             <button type="submit" class="modal-btn modal-btn-confirm" style="width:100%;margin-top:8px;">Entrar com as 12 palavras</button>
                         </form>
-                        <div class="auth-divider">já tinha carteira pelo Google?</div>
-                        <p>Entre com o Google <strong>uma vez</strong> para migrar: você cai na <strong>mesma carteira</strong>, com o mesmo endereço e o mesmo saldo — <strong>não cria carteira nova</strong>. Aí você cria e confirma suas 12 palavras (ou usa as que já tem) e só depois cadastra nome e senha.</p>
-                        <div id="google-signin-btn" style="display:flex;justify-content:center;margin:12px 0;"></div>
-                        <button class="auth-link" onclick="openRecoveryModal()">Perdi meu e-mail e quero vincular um novo</button>
+                        <p style="font-size:0.78rem;color:var(--text-sub);line-height:1.5;margin-top:12px;">Perdeu a senha deste aparelho? Entre com suas <strong>12 palavras</strong> acima e recadastre nome e senha — o login anterior é revogado. Aparelho novo é igual: palavras primeiro, nome e senha depois.</p>
                     </div>
 
                     <!-- Nome e senha local: só depois das palavras -->
@@ -762,7 +757,7 @@
                         <div class="card-divider"></div>
                         <div style="font-size:0.78rem; color:var(--text-sub); line-height:1.6;">
                             <strong style="color:#fff;">Guia Rápido de Configuração:</strong><br>
-                            1. Crie ou acesse sua carteira aqui na aba <strong>Carteira</strong> pelas suas <strong>12 palavras</strong> (quem já tinha pelo Google entra uma vez para migrar, na mesma carteira). Guarde seu endereço <code>ECO_...</code> junto das palavras.<br>
+                            1. Crie ou acesse sua carteira aqui na aba <strong>Carteira</strong> pelas suas <strong>12 palavras</strong> (sem nome e senha salvos neste aparelho, entre pelas palavras e cadastre depois). Guarde seu endereço <code>ECO_...</code> junto das palavras.<br>
                             2. Baixe o <strong>Minerador CLI Windows (.bat)</strong> e descompacte a pasta.<br>
                             3. Baixe seu <code>config.json</code> acima (já vai com sua carteira) e coloque na mesma pasta — ou abra o config.json e cole seu endereço <code>ECO_...</code> no campo wallet.<br>
                             4. Dê <strong>dois cliques no minerador.bat</strong>: abre a janela preta do CMD mostrando carteira, bloco atual, velocidade, moedas já mineradas na rede, saldo da sua carteira e total minerado na sessão — sem precisar abrir a carteira para checar. Deixe a janela aberta minerando; para parar, <strong>Ctrl+C</strong> ou feche a janela. Quando achar um bloco, aparece [SUCESSO], os 50 ECO caem na carteira e o saldo atualizado aparece na janela.<br>
@@ -969,7 +964,7 @@
 
                     <div class="wp-section">
                         <h3>10. Segurança &amp; 11. Minerador ECO</h3>
-                        <p>Desenvolvida com foco em transparência, integridade dos dados, proteção contra alterações indevidas e política monetária imutável. O minerador principal é o <strong>CLI simples</strong> (janela preta do CMD, arquivo .bat no Windows): descompactar, colar o endereço no config.json e dar dois cliques. Quem coordena saldos e transferências ainda é um <strong>servidor central</strong>, mas o <strong>full node</strong> já existe: qualquer pessoa pode baixar, guardar a cadeia no próprio PC e validar cada bloco sozinha, recusando bloco fora da regra mesmo vindo do servidor. Consenso completo, sem servidor central, só com nodes suficientes. A carteira fica na rede, com login pelas <strong>12 palavras</strong> e nome e senha locais cadastrados só depois das palavras, para desbloquear o aparelho (trava a cada 2 horas). Quem já tinha carteira pelo Google migra entrando uma vez, na mesma conta. As palavras nunca ficam guardadas no servidor nem no aparelho: o servidor guarda só uma impressão digital delas, e a senha local protege uma credencial revogável do aparelho. Extensão do navegador é a próxima fase. Status: <strong>mainnet beta</strong>, sem promessa de retorno.</p>
+                        <p>Desenvolvida com foco em transparência, integridade dos dados, proteção contra alterações indevidas e política monetária imutável. O minerador principal é o <strong>CLI simples</strong> (janela preta do CMD, arquivo .bat no Windows): descompactar, colar o endereço no config.json e dar dois cliques. Quem coordena saldos e transferências ainda é um <strong>servidor central</strong>, mas o <strong>full node</strong> já existe: qualquer pessoa pode baixar, guardar a cadeia no próprio PC e validar cada bloco sozinha, recusando bloco fora da regra mesmo vindo do servidor. Consenso completo, sem servidor central, só com nodes suficientes. A carteira fica na rede, com login pelas <strong>12 palavras</strong> e nome e senha locais cadastrados só depois das palavras, para desbloquear o aparelho (trava a cada 2 horas). Quem já tem nome e senha salvos neste aparelho entra direto com a senha, sem digitar as palavras; perdeu a senha, volta pelas 12 palavras e recadastra. As palavras nunca ficam guardadas no servidor nem no aparelho: o servidor guarda só uma impressão digital delas, e a senha local protege uma credencial revogável do aparelho. Extensão do navegador é a próxima fase. Status: <strong>mainnet beta</strong>, sem promessa de retorno.</p>
                     </div>
 
                     <div class="wp-section">
@@ -1071,7 +1066,7 @@
             </div>
             <label style="font-size:0.75rem;color:var(--text-sub);">Nome de exibição</label>
             <input type="text" class="modal-input" id="profile-name-input" maxlength="40" placeholder="Seu nome">
-            <p style="font-size:0.72rem;color:var(--text-muted);word-break:break-all;">Carteira: <span class="notranslate" translate="no" id="profile-address"></span><br>E-mail vinculado: <span class="notranslate" translate="no" id="profile-email"></span></p>
+            <p style="font-size:0.72rem;color:var(--text-muted);word-break:break-all;">Carteira: <span class="notranslate" translate="no" id="profile-address"></span></p>
             <div class="modal-btn-row">
                 <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-profile')">Fechar</button>
                 <button class="modal-btn modal-btn-confirm" onclick="saveProfile()">Salvar perfil</button>
@@ -1086,14 +1081,10 @@
                 <p style="font-size:0.78rem;color:var(--accent-green);">✅ Suas 12 palavras já estão criadas. Guarde em papel, em lugar seguro. As palavras não aparecem de novo — o servidor não guarda elas.</p>
                 <p style="font-size:0.78rem;color:var(--text-sub);line-height:1.5;">Perdeu o papel? Gere uma chave nova. <strong>A chave antiga deixa de valer</strong> assim que você confirmar a nova. Seu saldo, endereço e histórico não mudam — a chave é só a porta de entrada.</p>
                 <button class="modal-btn modal-btn-confirm" style="width:100%;" onclick="startRegenerateRecoveryKey()">Gerar chave nova</button>
-                <p style="font-size:0.78rem;color:var(--text-sub);line-height:1.5;margin-top:10px;">Sem Google? Confirme com suas 12 palavras atuais:</p>
+                <p style="font-size:0.78rem;color:var(--text-sub);line-height:1.5;margin-top:10px;">Confirme com suas 12 palavras atuais:</p>
                 <p class="words-hint">Só letras, sem número e sem ponto. Uma palavra em cada quadradinho.</p>
                 <div class="words-grid notranslate" translate="no" id="recovery-regen-words-grid"></div>
                 <button class="modal-btn modal-btn-cancel" style="width:100%;" onclick="regenerateRecoveryKeyWithWords()">Gerar chave nova com minhas palavras</button>
-                <div id="recovery-regen-google" style="display:none;margin-top:10px;">
-                    <p style="font-size:0.78rem;color:#fbbf24;line-height:1.5;">Para confirmar que é você, entre com sua conta Google de novo (o mesmo e-mail vinculado):</p>
-                    <div id="recovery-regen-google-btn" style="display:flex;justify-content:center;"></div>
-                </div>
             </div>
             <div id="recovery-words-box" style="display:none;">
                 <p style="font-size:0.8rem;color:#fbbf24;line-height:1.5;"><strong>Anote agora, nesta ordem.</strong> Quem tiver essas 12 palavras tem sua carteira. Nunca mande para ninguém.</p>
@@ -1137,19 +1128,6 @@
         </div>
     </div>
 
-    <!-- MODAL RECUPERAR (PERDI MEU E-MAIL) -->
-    <div id="modal-recovery" class="modal">
-        <div class="modal-content">
-            <h3>🔑 Perdi meu e-mail</h3>
-            <p style="font-size:0.78rem;color:var(--text-sub);line-height:1.5;">Digite só as suas 12 palavras, na ordem. Depois você entra com um e-mail Google novo e ele fica vinculado à mesma carteira, com o mesmo saldo. Para só entrar, use “Já tenho minhas 12 palavras” na aba Carteira.</p>
-            <p class="words-hint">Só letras, sem número e sem ponto. Uma palavra em cada quadradinho.</p>
-            <div class="words-grid notranslate" translate="no" id="recovery-words-grid-input"></div>
-            <div class="modal-btn-row">
-                <button class="modal-btn modal-btn-cancel" onclick="closeModal('modal-recovery')">Cancelar</button>
-                <button class="modal-btn modal-btn-confirm" onclick="verifyRecovery()">Recuperar</button>
-            </div>
-        </div>
-    </div>
 
 <script>
     const API_URL = "https://ecopacto-api-production.up.railway.app";
@@ -1306,7 +1284,6 @@
     let unlockUntil = 0;
     let pendingEnrollAfterRecovery = false;
     let registerPending = null; // {pending_id, address, words, confirm_positions}
-    let googleInitialized = false;
 
     // VAULT-CRYPTO-START
     function bytesToB64(bytes) {
@@ -1375,7 +1352,6 @@
         document.getElementById('auth-unlock').style.display = view === 'unlock' ? 'block' : 'none';
         document.getElementById('auth-main').style.display = view === 'main' ? 'block' : 'none';
         document.getElementById('auth-enroll').style.display = view === 'enroll' ? 'block' : 'none';
-        if (view === 'main') renderGoogleButton();
         if (view === 'unlock') {
             const vault = getVault();
             if (vault) document.getElementById('unlock-name').value = vault.label;
@@ -1395,34 +1371,21 @@
         showAuthView(getVault() ? 'unlock' : 'main');
     }
 
-    function ensureGoogleInit() {
-        if (googleInitialized) return true;
-        if (!(window.google && google.accounts && google.accounts.id)) return false;
-        google.accounts.id.initialize({
-            client_id: '161074446700-bdhlr0fn1v9k6b1ojilof968amnsot6o.apps.googleusercontent.com',
-            callback: handleCredentialResponse
-        });
-        googleInitialized = true;
-        return true;
-    }
-
-    function renderGoogleButton() {
-        const box = document.getElementById('google-signin-btn');
-        if (!box || box.childElementCount > 0) return;
-        if (!ensureGoogleInit()) {
-            setTimeout(renderGoogleButton, 600);
-            return;
-        }
-        google.accounts.id.renderButton(box, {
-            theme: 'filled_black', size: 'large', shape: 'pill',
-            text: 'signin_with', locale: 'pt-BR'
-        });
-    }
-
     function togglePhraseForm() {
         const form = document.getElementById('phrase-form');
         form.style.display = form.style.display === 'none' ? 'block' : 'none';
         if (form.style.display === 'block') focusFirstWord('phrase-words-grid');
+    }
+
+    // Perdi minha senha: abre direto os quadradinhos das 12 palavras.
+    // Conferindo, o próximo passo é recadastrar nome e senha, e o
+    // token do login anterior é revogado no servidor.
+    function showPhraseLogin() {
+        showAuthView('main');
+        const form = document.getElementById('phrase-form');
+        form.style.display = 'block';
+        setAuthMessage('Perdeu a senha? Digite suas 12 palavras. Conferindo, você recadastra nome e senha deste aparelho.');
+        focusFirstWord('phrase-words-grid');
     }
 
     function startLockTimer() {
@@ -1443,7 +1406,6 @@
         unlockUntil = 0;
         pendingEnrollAfterRecovery = false;
         clearWordsGrid('phrase-words-grid');
-        clearWordsGrid('recovery-words-grid-input');
         clearRecoveryWordsDisplay();
         cancelRegister(true);
         ['modal-profile', 'modal-send', 'modal-receive'].forEach(id => {
@@ -1461,8 +1423,8 @@
         showSection('wallet');
     }
 
-    // Depois de autenticar (palavras, cadastro novo ou migração pelo
-    // Google): sem palavras confirmadas, cria as palavras primeiro;
+    // Depois de autenticar pelas palavras ou cadastro novo:
+    // sem palavras confirmadas, cria as palavras primeiro;
     // com palavras, cadastra nome e senha deste aparelho.
     function onAuthenticated(data, source) {
         walletData = data;
@@ -1495,7 +1457,7 @@
 
     function skipEnroll() {
         document.getElementById('auth-card').style.display = 'none';
-        alert('Tudo bem. Você continua dentro agora, mas na próxima vez vai precisar das 12 palavras ou do Google. Para cadastrar nome e senha depois, abra seu perfil.');
+        alert('Tudo bem. Você continua dentro agora, mas na próxima vez vai precisar das 12 palavras. Para cadastrar nome e senha depois, abra seu perfil.');
     }
 
     async function startRegister() {
@@ -1696,66 +1658,15 @@
         showRecoveryWords(await res.json());
     }
 
-    // ---- LOGIN GOOGLE (migração de quem já tinha carteira) ----
-    function handleCredentialResponse(response) {
-        try {
-            const payload = JSON.parse(atob(response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-            if (awaitingRegenerateKey) {
-                awaitingRegenerateKey = false;
-                regenerateRecoveryKey(response.credential);
-                return;
-            }
-            const recToken = sessionStorage.getItem('eco_recovery_token');
-            if (recToken) {
-                linkRecoveryEmail(recToken, payload, response.credential);
-            } else {
-                loginWithEmail(payload.email, payload.name || "Usuário", response.credential);
-            }
-        } catch (e) {
-            console.error("Erro token Google:", e);
-        }
-    }
-
-    async function loginWithEmail(email, name, credential, attempts = 1) {
-        try {
-            const r = await fetch(`${API_URL}/login`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, name, credential: credential || "" })
-            });
-            if (!r.ok) {
-                const msg = await r.text();
-                throw new Error(msg || 'Falha no login');
-            }
-            const data = await r.json();
-            if (!data.name  || data.name === "undefined") data.name = name || "Usuário";
-            if (!data.email || data.email === "undefined") data.email = email;
-            // Migração: mesma conta do Google, mesmo endereço e saldo.
-            // Sem token em claro guardado no aparelho.
-            onAuthenticated(data, 'google');
-            return walletData;
-        } catch (err) {
-            console.warn(`Tentativa ${attempts} de login falhou:`, err);
-            if (attempts < 3) {
-                await new Promise(res => setTimeout(res, 1500));
-                return loginWithEmail(email, name, credential, attempts + 1);
-            }
-            // Sem login inventado: se falhar, avisa e não cria nada.
-            alert("Não consegui entrar agora. Confira sua conexão e tente de novo.");
-        }
-    }
-
     async function syncWalletFromServer() {
         if (!walletData || !walletData.address) return;
         try {
             const res = await fetch(`${API_URL}/wallet?address=${encodeURIComponent(walletData.address)}`);
             const fresh = await res.json();
             if (fresh && fresh.address) {
-                const prevEmail = walletData.email || "";
                 const prevToken = walletData.session_token || "";
                 walletData = {
                     ...fresh,
-                    email: fresh.email || prevEmail,
                     photo: fresh.photo !== undefined ? fresh.photo : (walletData.photo || ''),
                     has_recovery: fresh.has_recovery !== undefined ? fresh.has_recovery : !!walletData.has_recovery,
                     session_token: prevToken
@@ -1770,12 +1681,11 @@
     }
 
     // ---- ABERTURA DA PÁGINA ----
-    // Nada de sessão em claro guardada: ou desbloqueia o cofre com a
-    // senha, ou entra pelas 12 palavras / migração pelo Google.
+    // Nada de sessão em claro guardada: ou desbloqueia o cofre com
+    // nome e senha salvos, ou entra pelas 12 palavras.
     window.addEventListener('DOMContentLoaded', () => {
         buildWordsGrid('phrase-words-grid');
         buildWordsGrid('recovery-regen-words-grid');
-        buildWordsGrid('recovery-words-grid-input');
         bindAuthForms();
         // Aparelho antigo guardava a carteira com token em claro:
         // apaga isso; o login novo é só com as 12 palavras.
@@ -1785,7 +1695,7 @@
                 const old = JSON.parse(legacy);
                 if (old && old.address) {
                     if (!getVault()) {
-                        setAuthMessage('Você já tinha carteira neste aparelho. Entre com o Google uma vez para migrar (mesma carteira, mesmo saldo) ou com suas 12 palavras. Depois cadastre nome e senha.');
+                        setAuthMessage('Você já tinha carteira neste aparelho. Entre com suas 12 palavras (mesma carteira, mesmo saldo). Depois cadastre nome e senha.');
                     }
                 }
             } catch (e) {}
@@ -1930,7 +1840,7 @@
         document.getElementById('user-logged-box').style.display = 'flex';
 
         setText(document.getElementById('disp-user-name'), data.name || "Carteira ECO");
-        setText(document.getElementById('disp-user-email'), data.email || "");
+        setText(document.getElementById('disp-user-status'), 'Conectado');
         const avatarEl = document.getElementById('disp-avatar-initial');
         if (data.photo) {
             avatarEl.innerHTML = '<img src="' + data.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
@@ -2136,8 +2046,7 @@
     function confirmDownload()  { document.getElementById('modal-download').classList.add('active'); }
     function closeModal(id) {
         if (id === 'modal-profile') clearRecoveryWordsDisplay();
-        if (id === 'modal-recovery') clearWordsGrid('recovery-words-grid-input');
-        if (id === 'modal-register') cancelRegister(true);
+        if (id === 'modal-recovery') if (id === 'modal-register') cancelRegister(true);
         document.getElementById(id).classList.remove('active');
     }
 
@@ -2201,22 +2110,18 @@
     let pendingProfilePhoto = null;
     let recoveryConfirmPositions = [];
     let currentRecoveryWords = [];
-    let awaitingRegenerateKey = false;
 
     // As palavras só vivem na tela enquanto o perfil está aberto:
     // fechar/sair apaga da tela e da memória da página.
     function clearRecoveryWordsDisplay() {
         currentRecoveryWords = [];
         recoveryConfirmPositions = [];
-        awaitingRegenerateKey = false;
         const grid = document.getElementById('recovery-words-grid');
         if (grid) grid.innerHTML = '';
         const inputs = document.getElementById('recovery-confirm-inputs');
         if (inputs) inputs.innerHTML = '';
         const box = document.getElementById('recovery-words-box');
         if (box) box.style.display = 'none';
-        const regen = document.getElementById('recovery-regen-google');
-        if (regen) regen.style.display = 'none';
         clearWordsGrid('recovery-regen-words-grid');
     }
 
@@ -2252,7 +2157,6 @@
         pendingProfilePhoto = null;
         document.getElementById('profile-name-input').value = walletData.name || '';
         document.getElementById('profile-address').innerText = walletData.address || '';
-        document.getElementById('profile-email').innerText = walletData.email || '';
         const av = document.getElementById('profile-avatar');
         if (walletData.photo) {
             av.innerHTML = '<img src="' + walletData.photo + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
@@ -2319,27 +2223,8 @@
 
     function startRegenerateRecoveryKey() {
         if (!walletData || !walletData.session_token) return alert('Desbloqueie a carteira primeiro.');
-        if (!confirm('Gerar uma chave nova invalida a antiga assim que você confirmar as palavras novas. Seu saldo e endereço não mudam. Pegue papel e caneta. Continuar?')) return;
-        awaitingRegenerateKey = true;
-        document.getElementById('recovery-regen-google').style.display = 'block';
-        const btnBox = document.getElementById('recovery-regen-google-btn');
-        btnBox.innerHTML = '';
-        if (window.google && google.accounts && google.accounts.id) {
-            google.accounts.id.renderButton(btnBox, { theme: 'outline', size: 'large', text: 'continue_with', locale: 'pt-BR' });
-        } else {
-            awaitingRegenerateKey = false;
-            alert('O botão do Google ainda não carregou. Aguarde um instante e tente de novo.');
-        }
-    }
-
-    async function regenerateRecoveryKey(credential) {
-        const res = await fetch(`${API_URL}/recovery/regenerate`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address: walletData.address, session_token: walletData.session_token, credential })
-        });
-        if (!res.ok) return alert('Não consegui gerar a chave nova: ' + (await res.text()));
-        const data = await res.json();
-        showRecoveryWords(data);
+        alert('Para gerar uma chave nova, confirme com suas 12 palavras atuais nos quadradinhos abaixo e toque em "Gerar chave nova com minhas palavras".');
+        focusFirstWord('recovery-regen-words-grid');
     }
 
     async function confirmRecoveryKey() {
@@ -2362,42 +2247,6 @@
         pendingEnrollAfterRecovery = false;
         closeModal('modal-profile');
         onAuthenticated(walletData, 'phrase');
-    }
-
-    function openRecoveryModal() {
-        document.getElementById('modal-recovery').classList.add('active');
-        focusFirstWord('recovery-words-grid-input');
-    }
-
-    async function verifyRecovery() {
-        const words = phraseFromGrid('recovery-words-grid-input');
-        if (!words) return alert('Preencha os 12 quadradinhos, uma palavra em cada um. Só letras, sem número e sem ponto.');
-        const res = await fetch(`${API_URL}/recovery/verify`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ words })
-        });
-        if (!res.ok) return alert(await res.text());
-        const data = await res.json();
-        clearWordsGrid('recovery-words-grid-input');
-        sessionStorage.setItem('eco_recovery_token', data.recovery_token);
-        closeModal('modal-recovery');
-        alert('✅ Palavras conferem! Agora toque em Entrar com Google usando o e-mail NOVO. Ele fica vinculado à sua carteira.');
-    }
-
-    async function linkRecoveryEmail(recToken, payload, credential) {
-        try {
-            const res = await fetch(`${API_URL}/recovery/link`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ recovery_token: recToken, credential })
-            });
-            if (!res.ok) throw new Error(await res.text());
-            sessionStorage.removeItem('eco_recovery_token');
-            alert('✅ E-mail novo vinculado à sua carteira. Entrando...');
-            loginWithEmail(payload.email, payload.name || 'Usuário', credential);
-        } catch (e) {
-            sessionStorage.removeItem('eco_recovery_token');
-            alert('Não consegui vincular o e-mail: ' + e.message);
-        }
     }
 
     function logoutWallet() {
